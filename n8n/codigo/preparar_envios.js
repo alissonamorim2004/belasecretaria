@@ -29,9 +29,11 @@ let texto = String(ag.output ?? '').trim();
 texto = texto.replace(/\s*\(?\s*(?:id\s*:?\s*)?\b[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\b\s*\)?/gi, '').replace(/\*\*/g, '*').trim();
 let baloes = texto.split(/\n\s*\n/).map((s) => s.trim()).filter(Boolean);
 if (baloes.length > 3) baloes = [...baloes.slice(0, 2), baloes.slice(2).join('\n\n')];
+// "Digitando…" do mesmo tamanho em todos os balões: o envio sai a cada 1,2 s sem esperar o anterior,
+// e um balão curto com espera menor passava na frente do longo (chegavam fora de ordem).
 for (const b of baloes) {
   paraCliente(`${n.evolution}/message/sendText/${n.instance}`,
-    { number: n.numero, text: b, delay: Math.min(4000, 700 + b.length * 25) });
+    { number: n.numero, text: b, delay: 1500 });
 }
 
 // 2. Fotos de trabalhos (no máximo 4). A legenda é o nome do serviço: a cliente sabe de qual é cada foto

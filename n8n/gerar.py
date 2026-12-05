@@ -271,6 +271,16 @@ def fa(chave, desc, tipo="string"):
     return f"$fromAI('{chave}', \"{desc}\", '{tipo}')"
 
 
+INICIO = ("o valor 'inicio' exatamente como veio de ver_horarios, com o fuso no fim "
+          "(ex.: 2026-12-08T13:00:00+00:00); se a cliente escolheu numa mensagem anterior, chame ver_horarios de novo")
+
+
+def com_fuso(expr):
+    """Rede de segurança: horário sem fuso no fim (Z, +00:00, -0400) é lido como horário do studio, não UTC."""
+    return ("(v => /([zZ]|[+-]\\d{2}:?\\d{2})$/.test(String(v).trim()) ? String(v).trim() : String(v).trim() + "
+            + MP + ".fuso)(" + expr + ")")
+
+
 SERVICOS = (fa("servicos", "ids dos serviços (da lista SERVIÇOS), separados por vírgula") +
             ".split(',').map(s => s.trim()).filter(Boolean)")
 
@@ -288,12 +298,12 @@ FERRAMENTAS = [
      "Se der 'horario_ocupado', ofereça as 'alternativas'. Se vier 'sinal', explique o Pix.",
      "{ p_studio: " + MP + ".studio_id, p_telefone: " + MP + ".telefone, "
      "p_nome: " + fa("nome", "nome da cliente") + ", p_servicos: " + SERVICOS + ", "
-     "p_inicio: " + fa("inicio", "o valor 'inicio' exatamente como veio de ver_horarios") + ", p_origem: 'bela' }"),
+     "p_inicio: " + com_fuso(fa("inicio", INICIO)) + ", p_origem: 'bela' }"),
     ("remarcar", "bela_agente_remarcar",
      "Muda um horário já marcado da cliente para outro horário livre (confira antes com ver_horarios).",
      "{ p_studio: " + MP + ".studio_id, p_telefone: " + MP + ".telefone, "
      "p_agendamento: " + fa("agendamento_id", "id do horário marcado (da lista da cliente)") + ", "
-     "p_novo_inicio: " + fa("novo_inicio", "o valor 'inicio' exatamente como veio de ver_horarios") + " }"),
+     "p_novo_inicio: " + com_fuso(fa("novo_inicio", INICIO)) + " }"),
     ("cancelar", "bela_agente_cancelar",
      "Cancela um horário marcado da cliente, quando ela pedir claramente.",
      "{ p_studio: " + MP + ".studio_id, p_telefone: " + MP + ".telefone, "

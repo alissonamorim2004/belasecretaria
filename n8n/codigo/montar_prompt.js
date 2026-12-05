@@ -33,6 +33,14 @@ for (let i = 0; i < 15; i++) {
   calendario.push(`${rotulo}: ${iso} (${CURTO[d.getUTCDay()]} ${iso.slice(8, 10)}/${iso.slice(5, 7)})`);
 }
 const hojeDia = DIAS[base.getUTCDay()];
+// Fuso do studio no formato -04:00
+const fuso = (() => {
+  try {
+    const nome = new Intl.DateTimeFormat('en-US', { timeZone: tz, timeZoneName: 'longOffset' })
+      .formatToParts(agora).find((p) => p.type === 'timeZoneName')?.value ?? '';
+    return nome.match(/[+-]\d{2}:\d{2}/)?.[0] ?? '+00:00';
+  } catch { return '-04:00'; }
+})();
 
 // Expediente
 const porDia = {};
@@ -142,7 +150,7 @@ COMO AGIR
 1. Nunca invente horário livre, preço, serviço ou regra. Para saber horários, use SEMPRE ver_horarios.
 2. Ofereça no máximo 3 horários por vez, escritos como vieram em "quando" (ex.: sáb 05/12 14:00).
 3. Antes de agendar, confirme com a cliente o serviço, o dia e a hora. Só use agendar depois do "sim".
-4. Em agendar e remarcar, passe o "inicio" exatamente como veio de ver_horarios.
+4. Em agendar e remarcar, passe o "inicio" exatamente como veio de ver_horarios. Você não guarda os "inicio" de uma mensagem para a outra: quando a cliente escolhe um horário que você ofereceu antes ("9h", "pode ser às 14"), chame ver_horarios de novo para aquele dia e use o "inicio" do horário escolhido. "9h", "9:00" e "às 9" são o mesmo horário.
 5. Se vier "horario_ocupado", ofereça as "alternativas" que vieram junto.
 6. Depois de agendar, confirme dia, hora, serviço e valor, e mande o endereço.${sinal ? ' Se a resposta trouxer "sinal", explique o Pix (valor, chave e nome) e o prazo para mandar o comprovante aqui.' : ''}
 7. Se a cliente responder "1" ou disser que confirma presença, use confirmar_presenca. Se responder "2", ajude a remarcar.
@@ -168,5 +176,6 @@ return [{
     sessionId: `bela:mem:${n.chave}`,
     studio_id: st.id,
     telefone: n.telefone,
+    fuso, // ex.: -04:00 (usado em agendar/remarcar quando o modelo manda horário sem fuso)
   },
 }];
