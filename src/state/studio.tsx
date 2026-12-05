@@ -1,4 +1,4 @@
-import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from 'react'
+import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react'
 import type { Session } from '@supabase/supabase-js'
 import { rpc, supabase } from '../lib/supabase'
 import type { Studio } from '../lib/tipos'
@@ -33,21 +33,33 @@ export function StudioProvider({ children }: { children: ReactNode }) {
     }
   }, [])
 
+  // Quem está logado agora. O Supabase manda SIGNED_IN de novo toda vez que a aba volta a ficar
+  // visível; só é login de verdade quando muda o usuário. Sem isso a tela de carregando desmontava
+  // o assistente e a profissional perdia o que tinha preenchido.
+  const usuarioAtual = useRef<string | null>(null)
+
   useEffect(() => {
     let vivo = true
     supabase.auth.getSession().then(async ({ data }) => {
       if (!vivo) return
+      usuarioAtual.current = data.session?.user.id ?? null
       setSession(data.session)
       if (data.session) await recarregar()
       setCarregando(false)
     })
     const { data: sub } = supabase.auth.onAuthStateChange((evento, s) => {
-      setSession(s)
-      if (evento === 'SIGNED_IN') {
+      const id = s?.user.id ?? null
+      // Mesmo usuário: só troca a sessão se o token mudou (evita re-render à toa)
+      setSession((antes) => (antes?.access_token === s?.access_token ? antes : s))
+      if (evento === 'SIGNED_IN' && id !== usuarioAtual.current) {
+        usuarioAtual.current = id
         setCarregando(true)
         recarregar().finally(() => setCarregando(false))
       }
-      if (evento === 'SIGNED_OUT') setStudio(null)
+      if (evento === 'SIGNED_OUT') {
+        usuarioAtual.current = null
+        setStudio(null)
+      }
     })
     return () => {
       vivo = false
