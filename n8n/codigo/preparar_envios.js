@@ -26,7 +26,8 @@ const paraCliente = (url, body) => itens.push({ json: { canal: 'cliente', url, b
 
 // 1. Balões de texto
 let texto = String(ag.output ?? '').trim();
-texto = texto.replace(/\s*\(?\s*(?:id\s*:?\s*)?\b[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\b\s*\)?/gi, '').replace(/\*\*/g, '*').trim();
+texto = texto.replace(/\s*\(?\s*(?:id\s*:?\s*)?\b[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\b\s*\)?/gi, '').replace(/\*\*/g, '*')
+  .replace(/\[(?:chama|chamou|usa|usou)[^\]]*\]\s*/gi, '').trim(); // tira a anotação do exemplo, se o modelo copiar
 let baloes = texto.split(/\n\s*\n/).map((s) => s.trim()).filter(Boolean);
 if (baloes.length > 3) baloes = [...baloes.slice(0, 2), baloes.slice(2).join('\n\n')];
 // "Digitando…" do mesmo tamanho em todos os balões: o envio sai a cada 1,2 s sem esperar o anterior,

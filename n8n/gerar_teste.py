@@ -39,7 +39,7 @@ f.ferramenta_rpc("ver_horarios", "Bela", "bela_ver_horarios",
                  "{ p_studio: " + MP + ".studio_id, p_servicos: " + SERVICOS + ", "
                  "p_de: " + fa("de", "primeiro dia, no formato AAAA-MM-DD") + ", "
                  "p_ate: " + fa("ate", "último dia, no formato AAAA-MM-DD (o mesmo de 'de' para um dia só)") + ", "
-                 "p_turno: " + fa("turno", "manha, tarde, noite ou qualquer") + ", p_limite: 6 }", 1600, 700)
+                 "p_turno: " + fa("turno", "manha, tarde, noite ou qualquer") + ", p_limite: 12 }", 1600, 700)
 
 AG = {"agendamento_id": {"type": "string", "description": "id do horário marcado (da lista da cliente)"}}
 SIMULADAS = [

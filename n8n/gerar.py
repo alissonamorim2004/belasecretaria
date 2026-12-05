@@ -294,7 +294,7 @@ FERRAMENTAS = [
      "{ p_studio: " + MP + ".studio_id, p_servicos: " + SERVICOS + ", "
      "p_de: " + fa("de", "primeiro dia, no formato AAAA-MM-DD") + ", "
      "p_ate: " + fa("ate", "último dia, no formato AAAA-MM-DD (o mesmo de 'de' para um dia só)") + ", "
-     "p_turno: " + fa("turno", "manha, tarde, noite ou qualquer") + ", p_limite: 6 }"),
+     "p_turno: " + fa("turno", "manha, tarde, noite ou qualquer") + ", p_limite: 12 }"),
     ("agendar", "bela_agendar",
      "Marca o horário depois que a cliente confirmou serviço, dia e hora. "
      "Se der 'horario_ocupado', ofereça as 'alternativas'. Se vier 'sinal', explique o Pix.",
