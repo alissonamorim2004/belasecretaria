@@ -88,6 +88,28 @@ if (m.conversation != null || m.extendedTextMessage) {
 
 if (proprio && String(texto).includes(MARCA)) return []; // foi a Bela que escreveu
 
+// Resposta em cima de outra mensagem (ex.: "esse" citando uma foto que a Bela mandou).
+// A Evolution v2 manda o contextInfo no data; versões antigas, dentro da própria mensagem.
+const ctx = d.contextInfo ?? m.extendedTextMessage?.contextInfo ?? m.imageMessage?.contextInfo
+  ?? m.audioMessage?.contextInfo ?? m.videoMessage?.contextInfo ?? m.stickerMessage?.contextInfo ?? null;
+let citada = '';
+const q = ctx?.quotedMessage;
+if (q) {
+  const qm = q.ephemeralMessage?.message ?? q.viewOnceMessage?.message ?? q.viewOnceMessageV2?.message ?? q;
+  const legenda = (x) => (x?.caption ? `: ${x.caption}` : '');
+  const conteudo = qm.conversation ?? qm.extendedTextMessage?.text
+    ?? (qm.imageMessage ? `[foto${legenda(qm.imageMessage)}]` : null)
+    ?? (qm.videoMessage ? `[vídeo${legenda(qm.videoMessage)}]` : null)
+    ?? (qm.audioMessage ? '[áudio]' : null)
+    ?? (qm.documentMessage ? '[documento]' : null)
+    ?? '[mensagem]';
+  const limpo = String(conteudo).split(MARCA).join('').replace(/\s+/g, ' ').trim().slice(0, 300);
+  const autor = doJid(ctx.participant);
+  const deQuem = !autor || proprio ? '' : semNove(autor) === semNove(dono) ? ' sua mensagem' : ' mensagem dela';
+  citada = `[respondendo à${deQuem || ' mensagem'}: "${limpo}"]`;
+  if (tipo !== 'audio') texto = `${citada} ${texto}`.trim(); // o áudio ganha a citação depois da transcrição
+}
+
 return [{
   json: {
     evento: 'mensagem',
@@ -108,5 +130,6 @@ return [{
     pushName: String(d.pushName ?? '').slice(0, 60),
     tipo,
     texto: String(texto).slice(0, 4000),
+    citada,
   },
 }];

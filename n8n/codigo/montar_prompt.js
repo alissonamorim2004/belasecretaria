@@ -152,7 +152,7 @@ COMO AGIR
 11. ${rec.lista_espera ? 'Se não houver horário no dia que a cliente quer, ofereça a lista de espera (entrar_lista_espera).' : 'Não existe lista de espera neste studio: não ofereça.'}
 12. Se ela estiver respondendo a um convite de manutenção com um dos horários oferecidos, confira com ver_horarios e, se ainda estiver livre, agende depois do "sim".
 13. Assuntos fora do studio: responda com gentileza em uma frase e volte ao atendimento.
-14. Textos entre [SISTEMA: ...] são avisos do sistema para você, não da cliente. [áudio] é a transcrição de um áudio dela. [foto] é uma foto que ela mandou e que você não consegue ver.`;
+14. Textos entre [SISTEMA: ...] são avisos do sistema para você, não da cliente. [áudio] é a transcrição de um áudio dela. [foto] é uma foto que ela mandou e que você não consegue ver. [respondendo à sua mensagem: "..."] quer dizer que ela respondeu em cima de uma mensagem sua (o que está entre aspas); "[foto: Nome do serviço]" ali é uma das fotos de trabalho que você mandou, então "esse"/"quero esse" se refere a esse serviço.`;
 
 let userMessage = junta.mensagem || '[foto]';
 if (nota) userMessage += `\n\n${nota}`;

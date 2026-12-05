@@ -34,15 +34,17 @@ for (const b of baloes) {
     { number: n.numero, text: b, delay: Math.min(4000, 700 + b.length * 25) });
 }
 
-// 2. Fotos de trabalhos (no máximo 4)
+// 2. Fotos de trabalhos (no máximo 4). A legenda é o nome do serviço: a cliente sabe de qual é cada foto
+//    e, quando responde em cima dela ("esse"), a citação traz a legenda e a Bela sabe qual ela escolheu.
 const fotos = [];
 for (const p of passos.filter((p) => p.tool === 'enviar_fotos')) {
   const s = (cfg.servicos ?? []).find((s) => s.id === p.input.servico_id);
-  for (const url of s?.fotos ?? []) if (!fotos.includes(url)) fotos.push(url);
+  for (const url of s?.fotos ?? []) if (!fotos.some((f) => f.url === url)) fotos.push({ url, nome: s.nome });
 }
-for (const url of fotos.slice(0, 4)) {
+for (const f of fotos.slice(0, 4)) {
   paraCliente(`${n.evolution}/message/sendMedia/${n.instance}`,
-    { number: n.numero, mediatype: 'image', mimetype: 'image/jpeg', media: url, fileName: 'trabalho.jpg', delay: 600 });
+    { number: n.numero, mediatype: 'image', mimetype: 'image/jpeg', media: f.url, fileName: 'trabalho.jpg',
+      caption: String(f.nome ?? ''), delay: 600 });
 }
 
 // 3. Avisos para a profissional: pelo WhatsApp do próprio studio, na conversa dela com ela mesma ("Você").
