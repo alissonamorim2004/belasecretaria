@@ -2,13 +2,20 @@
 const CONFIG = {
   SUPABASE_URL: 'https://paoaebcxucoqbfhrytip.supabase.co',
   EVOLUTION_URL: 'https://SUA-EVOLUTION.exemplo.com', // sem barra no final
-  CENTRAL_INSTANCE: 'bela_central', // instância do número central da Bela (não é atendida aqui)
-  CENTRAL_NUMERO: '',               // número do bela_central, só dígitos: 55 + DDD + número
+  N8N_URL: 'https://SEU-N8N.exemplo.com',             // sem barra: para onde vão as conversas da profissional com a Bela
+  WEBHOOK_SECRET: '',               // o MESMO valor de config_sistema.webhook_secret (protege o /webhook/bela-central)
   WEBHOOK_TOKEN: '',                // se preencher, a URL do webhook na Evolution precisa ter ?t=ESTE_TOKEN
   SO_ESTES_NUMEROS: [],             // para testar: a Bela só responde estes números (vazio = responde todo mundo)
   MAX_IDADE_SEG: 300,               // ignora mensagens mais velhas que isso (reenvio após queda)
 };
 // ===============================================================
+// Uma Evolution só, uma instância por studio (criada quando ela conecta o WhatsApp no painel).
+// Todas mandam messages.upsert para cá; o studio sai do nome da instância (studios.evolution_instance).
+// A conversa da profissional com ela mesma ("Você", no WhatsApp dela) é o canal dela com a Bela:
+// vai para o fluxo bela-central. Tudo o que a Bela escreve para a profissional termina com MARCA,
+// para nunca ser lido de volta como pedido dela (além da chave bela:sent:<id> no Redis).
+const MARCA = '\u2063';
+const semNove = (t) => (String(t).length === 13 ? String(t).slice(0, 4) + String(t).slice(5) : String(t));
 
 const req = $json;
 const b = req.body ?? req;
@@ -21,7 +28,7 @@ const d = Array.isArray(b.data) ? b.data[0] : b.data;
 if (!d?.key?.id) return [];
 
 const instance = String(b.instance ?? '');
-if (!instance || instance === CONFIG.CENTRAL_INSTANCE) return [];
+if (!instance) return [];
 
 const jid = String(d.key.remoteJid ?? '');
 if (!jid || /@g\.us$|@broadcast$|@newsletter$/.test(jid)) return [];
@@ -29,7 +36,9 @@ if (!jid || /@g\.us$|@broadcast$|@newsletter$/.test(jid)) return [];
 // Número da cliente. Contas novas do WhatsApp vêm como @lid; o número real vem em remoteJidAlt/senderPn.
 const doJid = (j) => (String(j ?? '').endsWith('@s.whatsapp.net') ? String(j).split('@')[0].split(':')[0] : '');
 const telefone = doJid(jid) || doJid(d.key.remoteJidAlt) || doJid(d.key.senderPn) || doJid(d.remoteJidAlt) || '';
-if (CONFIG.CENTRAL_NUMERO && telefone === CONFIG.CENTRAL_NUMERO) return [];
+// Dono da instância (o número do studio). Mensagem dela para ela mesma = conversa com a Bela.
+const dono = doJid(b.sender);
+const proprio = d.key.fromMe === true && !!telefone && !!dono && semNove(telefone) === semNove(dono);
 if (CONFIG.SO_ESTES_NUMEROS.length && !d.key.fromMe && !CONFIG.SO_ESTES_NUMEROS.includes(telefone)) return [];
 
 const ts = Number(d.messageTimestamp?.low ?? d.messageTimestamp ?? 0);
@@ -68,12 +77,17 @@ if (m.conversation != null || m.extendedTextMessage) {
   texto = '[mensagem que não é texto]';
 }
 
+if (proprio && String(texto).includes(MARCA)) return []; // foi a Bela que escreveu
+
 return [{
   json: {
     supabase: CONFIG.SUPABASE_URL.replace(/\/+$/, ''),
     evolution: CONFIG.EVOLUTION_URL.replace(/\/+$/, ''),
-    central: CONFIG.CENTRAL_INSTANCE,
+    n8n: CONFIG.N8N_URL.replace(/\/+$/, ''),
+    segredo: CONFIG.WEBHOOK_SECRET,
     instance,
+    dono,
+    proprio,
     jid,
     telefone,
     numero: telefone || jid, // para onde responder

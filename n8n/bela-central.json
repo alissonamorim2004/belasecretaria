@@ -1,0 +1,1296 @@
+{
+  "name": "Bela · central",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "bela-central",
+        "responseMode": "onReceived",
+        "options": {}
+      },
+      "id": "b5f6e4ad-c026-4da7-b739-58369ee703d2",
+      "name": "Webhook central",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        400
+      ],
+      "webhookId": "6230f6c3-ee37-4101-8b02-d5be8781e9ad"
+    },
+    {
+      "parameters": {
+        "jsCode": "// ===================== CONFIG (edite aqui) =====================\nconst CONFIG = {\n  SUPABASE_URL: 'https://paoaebcxucoqbfhrytip.supabase.co',\n  EVOLUTION_URL: 'https://SUA-EVOLUTION.exemplo.com', // sem barra no final\n  WEBHOOK_SECRET: '', // o MESMO valor de config_sistema.webhook_secret (e do nó Normalizar da entrada)\n};\n// ===============================================================\n// Não existe número central: a profissional fala com a Bela na conversa \"Você\" do próprio WhatsApp\n// (a instância do studio). O fluxo bela-entrada reconhece essa conversa e encaminha para cá.\n// O studio vem da instância, nunca do modelo.\n\nif (!CONFIG.WEBHOOK_SECRET) throw new Error('Preencha WEBHOOK_SECRET no nó Normalizar central (igual ao config_sistema.webhook_secret).');\nconst req = $json;\nif (String(req.headers?.['x-bela-secret'] ?? '') !== CONFIG.WEBHOOK_SECRET) return [];\nconst b = req.body ?? {};\n\nconst instance = String(b.instance ?? '');\nconst numero = String(b.numero ?? '').replace(/\\D/g, '');\nconst msgId = String(b.msgId ?? '');\nif (!instance || !/^\\d{10,13}$/.test(numero) || !msgId) return [];\n\nlet tipo = b.tipo === 'audio' ? 'audio' : 'texto';\nlet texto = String(b.texto ?? '');\nif (b.tipo === 'imagem') texto = `[foto]${texto ? ' ' + texto : ''}`;\nif (tipo === 'texto' && !texto.trim()) return [];\n\nreturn [{\n  json: {\n    supabase: CONFIG.SUPABASE_URL.replace(/\\/+$/, ''),\n    evolution: CONFIG.EVOLUTION_URL.replace(/\\/+$/, ''),\n    instance,\n    numero, // o número dela mesma: as respostas caem na conversa \"Você\"\n    msgId,\n    tipo,\n    texto: texto.slice(0, 3000),\n  },\n}];\n"
+      },
+      "id": "39b77b50-70ac-425f-a4d4-72219c9e5369",
+      "name": "Normalizar central",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        220,
+        400
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $('Normalizar central').first().json.supabase }}/rest/v1/rpc/bela_config",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ p_instance: $('Normalizar central').first().json.instance }) }}",
+        "options": {}
+      },
+      "id": "cdb353b2-8072-4d65-9bd0-e29e5dcd2590",
+      "name": "Buscar studio",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        440,
+        400
+      ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "name": "Bela · Supabase (secret)"
+        }
+      },
+      "onError": "continueRegularOutput",
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "jsCode": "// Deixa passar só quando a condição for verdadeira\nreturn (!!$json.studio?.id) ? $input.all() : [];\n"
+      },
+      "id": "55f117a0-4fb3-4a43-a3cd-ccdeec74f229",
+      "name": "É studio?",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        660,
+        400
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Deixa passar só quando a condição for verdadeira\nreturn ((() => { const t = String($('Normalizar central').first().json.texto ?? '').trim().toLowerCase(); return t === '#pausar' ? true : t === '#voltar' ? false : null; })() !== null) ? $input.all() : [];\n"
+      },
+      "id": "6929af1a-d31f-4eb3-9900-3b0dc370a4e7",
+      "name": "É atalho?",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        880,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $('Normalizar central').first().json.supabase }}/rest/v1/rpc/bela_central_pausar",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ p_studio: $('Buscar studio').first().json.studio.id, p_pausar: (() => { const t = String($('Normalizar central').first().json.texto ?? '').trim().toLowerCase(); return t === '#pausar' ? true : t === '#voltar' ? false : null; })() }) }}",
+        "options": {}
+      },
+      "id": "95f149b4-042d-4557-8c27-2fa30b7ef41b",
+      "name": "Pausar ou voltar",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1100,
+        300
+      ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "name": "Bela · Supabase (secret)"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "jsCode": "const n = $('Normalizar central').first().json;\nconst texto = $json.ok ? ($json.bela_pausada\n  ? '⏸️ Pausei a Bela. Ela não responde nenhuma cliente até você mandar #voltar.'\n  : '▶️ Voltei! A Bela está respondendo as clientes de novo.')\n  : 'Não consegui mudar agora 😕 Tenta de novo ou use o painel.';\nreturn [{ json: { url: `${n.evolution}/message/sendText/${n.instance}`, body: { number: n.numero, text: texto + '\\u2063' } } }];\n"
+      },
+      "id": "f44cd247-1e79-4810-8a31-84d05bd71e37",
+      "name": "Resposta do atalho",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1320,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $json.url }}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json.body) }}",
+        "options": {}
+      },
+      "id": "f2a2fbe6-64e7-4007-9f96-438574f7f5d6",
+      "name": "Responder atalho",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1540,
+        300
+      ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "name": "Bela · Evolution"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "operation": "set",
+        "key": "=bela:sent:{{ $json.key?.id ?? 'falhou' }}",
+        "value": "1",
+        "keyType": "string",
+        "expire": true,
+        "ttl": 600
+      },
+      "id": "f2cc916f-a58d-4eda-a649-2a553d48e4c8",
+      "name": "Lembrar atalho",
+      "type": "n8n-nodes-base.redis",
+      "typeVersion": 1,
+      "position": [
+        1760,
+        300
+      ],
+      "credentials": {
+        "redis": {
+          "name": "Bela · Redis"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Deixa passar só quando a condição for verdadeira\nreturn ((() => { const t = String($('Normalizar central').first().json.texto ?? '').trim().toLowerCase(); return t === '#pausar' ? true : t === '#voltar' ? false : null; })() === null) ? $input.all() : [];\n"
+      },
+      "id": "2f288b76-4617-4aca-80e6-ae7fcca7859d",
+      "name": "É conversa?",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        880,
+        520
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Deixa passar só quando a condição for verdadeira\nreturn ($('Normalizar central').first().json.tipo === 'audio') ? $input.all() : [];\n"
+      },
+      "id": "66b3fa9a-18bd-47ed-93d4-7a5615e43ee6",
+      "name": "É áudio?",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1100,
+        460
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $('Normalizar central').first().json.evolution }}/chat/getBase64FromMediaMessage/{{ $('Normalizar central').first().json.instance }}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ message: { key: { id: $('Normalizar central').first().json.msgId } }, convertToMp4: false }) }}",
+        "options": {}
+      },
+      "id": "1189b435-08a0-4173-9b4a-a732dd571e18",
+      "name": "Baixar áudio",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1320,
+        460
+      ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "name": "Bela · Evolution"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "operation": "toBinary",
+        "sourceProperty": "base64",
+        "options": {
+          "fileName": "audio.ogg",
+          "mimeType": "audio/ogg"
+        }
+      },
+      "id": "587d445e-51d3-43d6-b52d-e73d4f761e84",
+      "name": "Arquivo do áudio",
+      "type": "n8n-nodes-base.convertToFile",
+      "typeVersion": 1.1,
+      "position": [
+        1540,
+        460
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.openai.com/v1/audio/transcriptions",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "openAiApi",
+        "sendBody": true,
+        "contentType": "multipart-form-data",
+        "bodyParameters": {
+          "parameters": [
+            {
+              "parameterType": "formBinaryData",
+              "name": "file",
+              "inputDataFieldName": "data"
+            },
+            {
+              "name": "model",
+              "value": "whisper-1"
+            },
+            {
+              "name": "language",
+              "value": "pt"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "012b65b7-0a37-47f3-8451-4861b771d41a",
+      "name": "Transcrever áudio",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1760,
+        460
+      ],
+      "credentials": {
+        "openAiApi": {
+          "name": "Bela · OpenAI"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "jsCode": "return [{ json: { mensagem: $json.text ? `[áudio] ${$json.text}` : '[ela mandou um áudio que não consegui ouvir: peça para escrever]' } }];\n"
+      },
+      "id": "21d0ab60-66eb-4057-9938-018dd2d009cb",
+      "name": "Texto do áudio",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1980,
+        460
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "return $('Normalizar central').first().json.tipo === 'audio' ? [] : [{ json: { mensagem: $('Normalizar central').first().json.texto } }];\n"
+      },
+      "id": "b397369d-e7c0-49b3-9540-9245ba544fba",
+      "name": "Texto da mensagem",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1100,
+        640
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Instruções da Bela quando quem fala é a PROFISSIONAL (dona do studio), na conversa \"Você\" do WhatsApp dela\nconst n = $('Normalizar central').first().json;\nconst cfg = $('Buscar studio').first().json;\nconst st = cfg.studio;\nconst tz = st.timezone || 'America/Porto_Velho';\nconst prof = String(st.nome_profissional || '').split(' ')[0] || 'você';\nconst mensagem = String($json.mensagem ?? n.texto ?? '').trim() || '[mensagem vazia]';\n\nconst DIAS = ['domingo', 'segunda', 'terça', 'quarta', 'quinta', 'sexta', 'sábado'];\nconst CURTO = ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb'];\nconst reais = (v) => 'R$ ' + Number(v).toFixed(2).replace('.', ',').replace(',00', '');\nconst dur = (m) => (m >= 60 ? `${Math.floor(m / 60)}h${m % 60 ? String(m % 60).padStart(2, '0') : ''}` : `${m}min`);\n\nconst agora = new Date();\nconst hojeIso = new Intl.DateTimeFormat('en-CA', { timeZone: tz }).format(agora);\nconst hora = new Intl.DateTimeFormat('pt-BR', { timeZone: tz, hour: '2-digit', minute: '2-digit', hour12: false }).format(agora);\n// Fuso no formato -04:00 (para montar horários exatos)\nconst off = (() => {\n  const p = new Intl.DateTimeFormat('en-US', { timeZone: tz, timeZoneName: 'longOffset' }).formatToParts(agora)\n    .find((x) => x.type === 'timeZoneName')?.value ?? 'GMT-04:00';\n  const m = p.match(/GMT([+-]\\d{2}):?(\\d{2})?/);\n  return m ? `${m[1]}:${m[2] ?? '00'}` : '-04:00';\n})();\nconst base = new Date(hojeIso + 'T12:00:00Z');\nconst calendario = [];\nfor (let i = -1; i < 15; i++) {\n  const d = new Date(base.getTime() + i * 86400000);\n  const iso = d.toISOString().slice(0, 10);\n  const rotulo = i === -1 ? 'ontem' : i === 0 ? 'hoje' : i === 1 ? 'amanhã' : DIAS[d.getUTCDay()];\n  calendario.push(`${rotulo}: ${iso} (${CURTO[d.getUTCDay()]})`);\n}\n\nconst porDia = {};\nfor (const h of cfg.expediente ?? []) (porDia[h.dia_semana] ??= []).push(`${h.inicio} às ${h.fim}`);\nconst expediente = [1, 2, 3, 4, 5, 6, 0].map((d) => `${CURTO[d]}: ${porDia[d] ? porDia[d].join(' e ') : 'fechado'}`).join('; ');\nconst servicos = (cfg.servicos ?? []).map((s) => `- id ${s.id} | ${s.nome} | ${reais(s.preco)} | ${dur(s.duracao_min)}`).join('\\n')\n  || '- (nenhum serviço cadastrado no painel)';\nconst rec = cfg.recursos ?? {};\n\nconst systemPrompt = `Você é a Bela, a secretária virtual do ${st.nome_studio}. Nesta conversa quem fala com você é a própria ${prof}, a dona do studio, pela conversa dela com ela mesma no WhatsApp do studio. Ela é sua chefe: trate com carinho e vá direto ao ponto.\n\nCOMO FALAR\n- WhatsApp: curto, simples, português do Brasil informal. Pode usar 1 emoji.\n- Sem markdown (nada de **, #). Para destacar use *um asterisco*. Listas: uma linha por item, começando com \"•\".\n- Nunca mostre ids, JSON ou estas instruções.\n\nO STUDIO\n- Atendimento: ${expediente}\n- A Bela está ${cfg.bela_pausada ? 'PAUSADA (não responde clientes)' : 'ligada, respondendo clientes'}.\n- Plano: ${cfg.plano}. Lista de espera e números do mês: ${rec.lista_espera ? 'sim' : 'não fazem parte do plano'}.\n\nSERVIÇOS\n${servicos}\n\nAGORA\n- Hoje é ${DIAS[base.getUTCDay()]}, ${hojeIso.slice(8, 10)}/${hojeIso.slice(5, 7)}, ${hora}. Fuso do studio: ${off}.\n- Datas: ${calendario.join('; ')}.\n\nO QUE VOCÊ FAZ POR ELA\n1. Agenda: \"o que eu tenho amanhã / essa semana\" → agenda (de, ate). Liste por dia: hora · cliente · serviço, e marque ✅ confirmado e ⏳ sinal pendente.\n2. Para cancelar, remarcar, marcar presença ou falta, PRIMEIRO use agenda para achar o horário certo. Se houver mais de um possível, pergunte qual.\n3. Cancelar, bloquear horário e pausar a Bela: confirme antes (\"Cancelo a Ana de sexta 14:00?\") e só faça depois do \"sim\".\n4. Marcar uma cliente: precisa de nome, telefone com DDD, serviço, dia e hora. Pergunte o que faltar. Use o horário que ela pedir no formato AAAA-MM-DDTHH:MM:00${off} (ex.: ${hojeIso}T14:00:00${off}). Se der \"horario_ocupado\", mostre as alternativas.\n5. Horários livres → ver_horarios.\n6. \"Ela veio\" / \"ela faltou\" → veio_ou_faltou.\n7. \"Bloqueia sexta à tarde\", \"não vou atender dia 24\" → bloquear (dia inteiro: 00:00 a 23:59; manhã: 08:00 a 12:00; tarde: 12:00 a 18:00; noite: 18:00 a 23:59, se ela não disser as horas). Se vier \"clientes_no_periodo\", avise quem já está marcada nesse período e pergunte se quer cancelar ou remarcar.\n8. Desbloquear → agenda (traz os bloqueios) e depois desbloquear.\n9. Lista de espera → lista_espera. Números do mês → numeros_mes.\n10. \"Pausa a Bela\" / \"volta a atender\" → pausar_bela. Atalhos que ela pode mandar: #pausar e #voltar.\n11. Depois de cancelar ou remarcar a pedido dela, pergunte se quer que você avise a cliente. Se ela disser sim, use avisar_cliente com uma mensagem curta e gentil, em nome do studio. Nunca mande nada para cliente sem ela pedir. Nunca mande para várias clientes de uma vez.\n12. Não invente horário, cliente ou valor: use as ferramentas. Se algo não for possível por aqui (mudar preço, foto, serviço novo), diga que é pelo painel da Bela.`;\n\nreturn [{\n  json: {\n    systemPrompt,\n    userMessage: mensagem,\n    sessionId: `bela:central:${st.id}`,\n    studio_id: st.id,\n    instance: st.evolution_instance,\n  },\n}];\n"
+      },
+      "id": "d6fb78a9-0712-4179-b40e-93051354236f",
+      "name": "Montar prompt central",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2200,
+        560
+      ]
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $json.userMessage }}",
+        "options": {
+          "systemMessage": "={{ $json.systemPrompt }}",
+          "maxIterations": 8,
+          "returnIntermediateSteps": true
+        }
+      },
+      "id": "f62bbb70-4a05-4698-823b-462be0b2b5f5",
+      "name": "Bela central",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 1.7,
+      "position": [
+        2420,
+        560
+      ],
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "mode": "list",
+          "value": "gpt-4.1-mini",
+          "cachedResultName": "gpt-4.1-mini"
+        },
+        "options": {
+          "temperature": 0.3
+        }
+      },
+      "id": "a655177d-a579-4819-bd4a-c55203ef26d2",
+      "name": "OpenAI",
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.2,
+      "position": [
+        2200,
+        860
+      ],
+      "credentials": {
+        "openAiApi": {
+          "name": "Bela · OpenAI"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "sessionIdType": "customKey",
+        "sessionKey": "={{ $json.sessionId }}",
+        "sessionTTL": 604800,
+        "contextWindowLength": 16
+      },
+      "id": "65aa545d-c6ca-4d24-bfbc-4d1706eb18bd",
+      "name": "Memória da central",
+      "type": "@n8n/n8n-nodes-langchain.memoryRedisChat",
+      "typeVersion": 1.4,
+      "position": [
+        2340,
+        860
+      ],
+      "credentials": {
+        "redis": {
+          "name": "Bela · Redis"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "toolDescription": "Agenda do studio de um dia ou de um período: horários marcados (cliente, serviço, status) e bloqueios. Use para responder sobre a agenda e para achar o id de um horário antes de mexer nele.",
+        "method": "POST",
+        "url": "={{ $('Normalizar central').first().json.supabase }}/rest/v1/rpc/bela_central_agenda",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ p_studio: $('Montar prompt central').first().json.studio_id, p_de: $fromAI('de', \"primeiro dia, AAAA-MM-DD\", 'string'), p_ate: $fromAI('ate', \"último dia, AAAA-MM-DD (o mesmo de 'de' para um dia só)\", 'string') }) }}",
+        "options": {}
+      },
+      "id": "4b35078c-155d-4b00-be11-e51ff08e3171",
+      "name": "agenda",
+      "type": "n8n-nodes-base.httpRequestTool",
+      "typeVersion": 4.2,
+      "position": [
+        2480,
+        860
+      ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "name": "Bela · Supabase (secret)"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "toolDescription": "Horários livres reais para um ou mais serviços, num dia ou intervalo.",
+        "method": "POST",
+        "url": "={{ $('Normalizar central').first().json.supabase }}/rest/v1/rpc/bela_ver_horarios",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ p_studio: $('Montar prompt central').first().json.studio_id, p_servicos: $fromAI('servicos', \"ids dos serviços (da lista SERVIÇOS), separados por vírgula\", 'string').split(',').map(s => s.trim()).filter(Boolean), p_de: $fromAI('de', \"primeiro dia, AAAA-MM-DD\", 'string'), p_ate: $fromAI('ate', \"último dia, AAAA-MM-DD\", 'string'), p_turno: $fromAI('turno', \"manha, tarde, noite ou qualquer\", 'string'), p_limite: 8 }) }}",
+        "options": {}
+      },
+      "id": "3897541d-ab43-4083-989b-6fa99e1d4ded",
+      "name": "ver_horarios",
+      "type": "n8n-nodes-base.httpRequestTool",
+      "typeVersion": 4.2,
+      "position": [
+        2630,
+        860
+      ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "name": "Bela · Supabase (secret)"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "toolDescription": "Marca um horário para uma cliente a pedido da profissional (pode ser fora das regras de antecedência). Se der 'horario_ocupado', mostre as 'alternativas'.",
+        "method": "POST",
+        "url": "={{ $('Normalizar central').first().json.supabase }}/rest/v1/rpc/bela_agendar",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ p_studio: $('Montar prompt central').first().json.studio_id, p_telefone: $fromAI('telefone', \"telefone da cliente com DDD, só números\", 'string'), p_nome: $fromAI('nome', \"nome da cliente\", 'string'), p_servicos: $fromAI('servicos', \"ids dos serviços (da lista SERVIÇOS), separados por vírgula\", 'string').split(',').map(s => s.trim()).filter(Boolean), p_inicio: $fromAI('inicio', \"data e hora com fuso, ex.: 2026-12-06T14:00:00-04:00\", 'string'), p_origem: 'central' }) }}",
+        "options": {}
+      },
+      "id": "add2515b-5baa-4dd5-bf97-adea84949609",
+      "name": "marcar",
+      "type": "n8n-nodes-base.httpRequestTool",
+      "typeVersion": 4.2,
+      "position": [
+        2780,
+        860
+      ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "name": "Bela · Supabase (secret)"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "toolDescription": "Muda um horário marcado para outro dia/hora.",
+        "method": "POST",
+        "url": "={{ $('Normalizar central').first().json.supabase }}/rest/v1/rpc/bela_central_remarcar",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ p_studio: $('Montar prompt central').first().json.studio_id, p_agendamento: $fromAI('agendamento_id', \"id do horário (como veio da ferramenta agenda)\", 'string'), p_novo_inicio: $fromAI('novo_inicio', \"nova data e hora com fuso, ex.: 2026-12-06T14:00:00-04:00\", 'string') }) }}",
+        "options": {}
+      },
+      "id": "7a3b4629-dd99-4bea-94d1-8304f2fdea5e",
+      "name": "remarcar",
+      "type": "n8n-nodes-base.httpRequestTool",
+      "typeVersion": 4.2,
+      "position": [
+        2930,
+        860
+      ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "name": "Bela · Supabase (secret)"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "toolDescription": "Cancela um horário marcado (só depois que a profissional confirmou). Libera a vaga para a lista de espera.",
+        "method": "POST",
+        "url": "={{ $('Normalizar central').first().json.supabase }}/rest/v1/rpc/bela_central_cancelar",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ p_studio: $('Montar prompt central').first().json.studio_id, p_agendamento: $fromAI('agendamento_id', \"id do horário (como veio da ferramenta agenda)\", 'string'), p_motivo: $fromAI('motivo', \"motivo em poucas palavras, ou 'cancelado pela profissional'\", 'string') }) }}",
+        "options": {}
+      },
+      "id": "d00df654-b8d7-4f4c-8730-03a4ac2c648d",
+      "name": "cancelar",
+      "type": "n8n-nodes-base.httpRequestTool",
+      "typeVersion": 4.2,
+      "position": [
+        3080,
+        860
+      ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "name": "Bela · Supabase (secret)"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "toolDescription": "Registra se a cliente veio (concluido) ou faltou. 'concluido' agenda o lembrete de manutenção.",
+        "method": "POST",
+        "url": "={{ $('Normalizar central').first().json.supabase }}/rest/v1/rpc/bela_central_finalizar",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ p_studio: $('Montar prompt central').first().json.studio_id, p_agendamento: $fromAI('agendamento_id', \"id do horário (como veio da ferramenta agenda)\", 'string'), p_resultado: $fromAI('resultado', \"concluido ou faltou\", 'string') }) }}",
+        "options": {}
+      },
+      "id": "34bbd274-396e-4834-80ed-c0e8288104bd",
+      "name": "veio_ou_faltou",
+      "type": "n8n-nodes-base.httpRequestTool",
+      "typeVersion": 4.2,
+      "position": [
+        3230,
+        860
+      ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "name": "Bela · Supabase (secret)"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "toolDescription": "Bloqueia um período da agenda (folga, compromisso). Devolve as clientes já marcadas nesse período.",
+        "method": "POST",
+        "url": "={{ $('Normalizar central').first().json.supabase }}/rest/v1/rpc/bela_bloquear",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ p_studio: $('Montar prompt central').first().json.studio_id, p_dia: $fromAI('dia', \"dia, AAAA-MM-DD\", 'string'), p_inicio: $fromAI('inicio', \"hora inicial HH:MM\", 'string'), p_fim: $fromAI('fim', \"hora final HH:MM\", 'string'), p_motivo: $fromAI('motivo', \"motivo curto, se ela disse; senão vazio\", 'string') }) }}",
+        "options": {}
+      },
+      "id": "dc036fca-800b-4531-b20e-23387dae5975",
+      "name": "bloquear",
+      "type": "n8n-nodes-base.httpRequestTool",
+      "typeVersion": 4.2,
+      "position": [
+        3380,
+        860
+      ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "name": "Bela · Supabase (secret)"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "toolDescription": "Remove um bloqueio da agenda (o id vem da ferramenta agenda, em 'bloqueios').",
+        "method": "POST",
+        "url": "={{ $('Normalizar central').first().json.supabase }}/rest/v1/rpc/bela_central_desbloquear",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ p_studio: $('Montar prompt central').first().json.studio_id, p_bloqueio: $fromAI('bloqueio_id', \"id do bloqueio\", 'string') }) }}",
+        "options": {}
+      },
+      "id": "0d9e281a-dafc-4767-8805-6dd88571195e",
+      "name": "desbloquear",
+      "type": "n8n-nodes-base.httpRequestTool",
+      "typeVersion": 4.2,
+      "position": [
+        3530,
+        860
+      ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "name": "Bela · Supabase (secret)"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "toolDescription": "Quem está na lista de espera dos próximos dias.",
+        "method": "POST",
+        "url": "={{ $('Normalizar central').first().json.supabase }}/rest/v1/rpc/bela_lista_espera_ver",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ p_studio: $('Montar prompt central').first().json.studio_id }) }}",
+        "options": {}
+      },
+      "id": "d3c24997-0e89-40da-8697-155fdc3137a6",
+      "name": "lista_espera",
+      "type": "n8n-nodes-base.httpRequestTool",
+      "typeVersion": 4.2,
+      "position": [
+        3680,
+        860
+      ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "name": "Bela · Supabase (secret)"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "toolDescription": "Números do mês: horários marcados pela Bela e valor, confirmações, retornos que viraram horário, mensagens fora do expediente.",
+        "method": "POST",
+        "url": "={{ $('Normalizar central').first().json.supabase }}/rest/v1/rpc/bela_numeros_mes",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ p_studio: $('Montar prompt central').first().json.studio_id }) }}",
+        "options": {}
+      },
+      "id": "34094c7d-0e70-4375-8030-62a7c84f340e",
+      "name": "numeros_mes",
+      "type": "n8n-nodes-base.httpRequestTool",
+      "typeVersion": 4.2,
+      "position": [
+        3830,
+        860
+      ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "name": "Bela · Supabase (secret)"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "toolDescription": "Pausa (true) ou liga de novo (false) a Bela para TODAS as clientes do studio.",
+        "method": "POST",
+        "url": "={{ $('Normalizar central').first().json.supabase }}/rest/v1/rpc/bela_central_pausar",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ p_studio: $('Montar prompt central').first().json.studio_id, p_pausar: $fromAI('pausar', \"true para pausar, false para voltar\", 'boolean') }) }}",
+        "options": {}
+      },
+      "id": "fee40b94-1d0c-478c-807d-eb9fa405e326",
+      "name": "pausar_bela",
+      "type": "n8n-nodes-base.httpRequestTool",
+      "typeVersion": 4.2,
+      "position": [
+        3980,
+        860
+      ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "name": "Bela · Supabase (secret)"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "name": "avisar_cliente",
+        "description": "Manda UMA mensagem para uma cliente pelo WhatsApp do studio. Só quando a profissional pedir.",
+        "language": "javaScript",
+        "jsCode": "return 'ok: a mensagem vai ser enviada logo depois da sua resposta.';",
+        "specifyInputSchema": true,
+        "schemaType": "manual",
+        "inputSchema": "{\n  \"type\": \"object\",\n  \"properties\": {\n    \"telefone\": {\n      \"type\": \"string\",\n      \"description\": \"telefone da cliente com DDD\"\n    },\n    \"texto\": {\n      \"type\": \"string\",\n      \"description\": \"mensagem curta e gentil, em nome do studio\"\n    }\n  },\n  \"required\": [\n    \"telefone\",\n    \"texto\"\n  ]\n}"
+      },
+      "id": "bbe53770-ab50-4991-ac19-9d6c2d53f729",
+      "name": "avisar_cliente",
+      "type": "@n8n/n8n-nodes-langchain.toolCode",
+      "typeVersion": 1.1,
+      "position": [
+        4130,
+        860
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Resposta para a profissional (na conversa \"Você\" dela) e, se ela pediu, aviso para uma cliente.\n// Tudo sai pela instância do studio. A marca invisível impede a entrada de ler a resposta como pedido dela.\nconst MARCA = '\\u2063';\nconst n = $('Normalizar central').first().json;\nconst ag = $input.first()?.json ?? {};\n\nconst parse = (o) => {\n  if (o && typeof o === 'object') return o;\n  try { return JSON.parse(String(o ?? '')); } catch { return {}; }\n};\nconst passos = (ag.intermediateSteps ?? []).map((p) => ({ tool: p.action?.tool, input: parse(p.action?.toolInput) }));\n\nconst itens = [];\nlet texto = String(ag.output ?? '').trim()\n  .replace(/\\s*\\(?\\s*(?:id\\s*:?\\s*)?\\b[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\\b\\s*\\)?/gi, '')\n  .replace(/\\*\\*/g, '*').trim();\nif (!texto) {\n  texto = 'Tive um problema para fazer isso agora 😕 Tenta de novo em um minutinho ou faz pelo painel.';\n}\nfor (const b of texto.split(/\\n\\s*\\n/).map((s) => s.trim()).filter(Boolean).slice(0, 4)) {\n  itens.push({ json: { canal: 'profissional', url: `${n.evolution}/message/sendText/${n.instance}`,\n    body: { number: n.numero, text: b + MARCA, delay: Math.min(3000, 500 + b.length * 15) } } });\n}\n\n// Avisos para clientes: no máximo 1 por mensagem da profissional, só pelo WhatsApp do próprio studio\nconst aviso = passos.find((p) => p.tool === 'avisar_cliente' && p.input.telefone && p.input.texto);\nif (aviso) {\n  let tel = String(aviso.input.telefone).replace(/\\D/g, '');\n  if (tel.length === 10 || tel.length === 11) tel = '55' + tel;\n  if (tel.length >= 12 && tel.length <= 13) {\n    itens.push({ json: { canal: 'cliente', url: `${n.evolution}/message/sendText/${n.instance}`,\n      body: { number: tel, text: String(aviso.input.texto).slice(0, 700), delay: 1500 } } });\n  }\n}\nreturn itens;\n"
+      },
+      "id": "e9d3eea3-3d70-4c38-8171-421749fb0b10",
+      "name": "Preparar respostas",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2640,
+        560
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Deixa passar só quando a condição for verdadeira\nreturn ($json.canal === 'profissional') ? $input.all() : [];\n"
+      },
+      "id": "c4bbeb41-b751-4428-8f6b-eae6abdba342",
+      "name": "Para a profissional?",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2860,
+        460
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Deixa passar só quando a condição for verdadeira\nreturn ($json.canal === 'cliente') ? $input.all() : [];\n"
+      },
+      "id": "8ce324e0-3c15-4a7f-9a81-b52e1a685b11",
+      "name": "Para a cliente?",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2860,
+        660
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $json.url }}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json.body) }}",
+        "options": {
+          "batching": {
+            "batch": {
+              "batchSize": 1,
+              "batchInterval": 1000
+            }
+          }
+        }
+      },
+      "id": "ae254cf1-6f79-46ad-85e6-f1e01109b651",
+      "name": "Responder profissional",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        3080,
+        460
+      ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "name": "Bela · Evolution"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "operation": "set",
+        "key": "=bela:sent:{{ $json.key?.id ?? 'falhou' }}",
+        "value": "1",
+        "keyType": "string",
+        "expire": true,
+        "ttl": 600
+      },
+      "id": "c26137d6-a290-475a-bf6e-f9bb691e5bd0",
+      "name": "Lembrar resposta",
+      "type": "n8n-nodes-base.redis",
+      "typeVersion": 1,
+      "position": [
+        3300,
+        460
+      ],
+      "credentials": {
+        "redis": {
+          "name": "Bela · Redis"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $json.url }}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json.body) }}",
+        "options": {}
+      },
+      "id": "53e5da2f-0216-44e5-86a0-140cb9a6e1b0",
+      "name": "Avisar cliente",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        3080,
+        660
+      ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "name": "Bela · Evolution"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "operation": "set",
+        "key": "=bela:sent:{{ $json.key?.id ?? 'falhou' }}",
+        "value": "1",
+        "keyType": "string",
+        "expire": true,
+        "ttl": 600
+      },
+      "id": "7b98c1d7-001b-4065-a3c9-204ad6df3a8c",
+      "name": "Lembrar que a Bela mandou",
+      "type": "n8n-nodes-base.redis",
+      "typeVersion": 1,
+      "position": [
+        3300,
+        660
+      ],
+      "credentials": {
+        "redis": {
+          "name": "Bela · Redis"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "content": "## Bela · central\nNão tem número central: a profissional escreve na conversa **Você** (ela com ela mesma) do WhatsApp conectado no studio. O *bela-entrada* reconhece essa conversa e manda para cá (`/webhook/bela-central`, com `x-bela-secret`). As respostas voltam pela instância do studio, na mesma conversa.\n\n**Antes de ativar:** edite o CONFIG no nó *Normalizar central*.",
+        "width": 560,
+        "height": 240,
+        "color": 6
+      },
+      "id": "c9d6953b-97f4-46ad-99bf-c29e3c978b38",
+      "name": "Nota 39",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -40,
+        620
+      ]
+    },
+    {
+      "parameters": {
+        "content": "### Ações\nO studio vem da instância do WhatsApp dela. As funções do banco conferem se cada horário é daquele studio. Cancelar, bloquear e pausar: a Bela confirma antes.",
+        "width": 1900,
+        "height": 120,
+        "color": 3
+      },
+      "id": "8728abb3-850e-4cd6-baf7-d75bb97fccee",
+      "name": "Nota 40",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        2180,
+        1040
+      ]
+    }
+  ],
+  "connections": {
+    "Webhook central": {
+      "main": [
+        [
+          {
+            "node": "Normalizar central",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Normalizar central": {
+      "main": [
+        [
+          {
+            "node": "Buscar studio",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Buscar studio": {
+      "main": [
+        [
+          {
+            "node": "É studio?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "É studio?": {
+      "main": [
+        [
+          {
+            "node": "É atalho?",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "É conversa?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "É atalho?": {
+      "main": [
+        [
+          {
+            "node": "Pausar ou voltar",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Pausar ou voltar": {
+      "main": [
+        [
+          {
+            "node": "Resposta do atalho",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Resposta do atalho": {
+      "main": [
+        [
+          {
+            "node": "Responder atalho",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Responder atalho": {
+      "main": [
+        [
+          {
+            "node": "Lembrar atalho",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "É conversa?": {
+      "main": [
+        [
+          {
+            "node": "É áudio?",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Texto da mensagem",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "É áudio?": {
+      "main": [
+        [
+          {
+            "node": "Baixar áudio",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Baixar áudio": {
+      "main": [
+        [
+          {
+            "node": "Arquivo do áudio",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Arquivo do áudio": {
+      "main": [
+        [
+          {
+            "node": "Transcrever áudio",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Transcrever áudio": {
+      "main": [
+        [
+          {
+            "node": "Texto do áudio",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Texto do áudio": {
+      "main": [
+        [
+          {
+            "node": "Montar prompt central",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Texto da mensagem": {
+      "main": [
+        [
+          {
+            "node": "Montar prompt central",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Montar prompt central": {
+      "main": [
+        [
+          {
+            "node": "Bela central",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Bela central",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Memória da central": {
+      "ai_memory": [
+        [
+          {
+            "node": "Bela central",
+            "type": "ai_memory",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "agenda": {
+      "ai_tool": [
+        [
+          {
+            "node": "Bela central",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "ver_horarios": {
+      "ai_tool": [
+        [
+          {
+            "node": "Bela central",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "marcar": {
+      "ai_tool": [
+        [
+          {
+            "node": "Bela central",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "remarcar": {
+      "ai_tool": [
+        [
+          {
+            "node": "Bela central",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "cancelar": {
+      "ai_tool": [
+        [
+          {
+            "node": "Bela central",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "veio_ou_faltou": {
+      "ai_tool": [
+        [
+          {
+            "node": "Bela central",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "bloquear": {
+      "ai_tool": [
+        [
+          {
+            "node": "Bela central",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "desbloquear": {
+      "ai_tool": [
+        [
+          {
+            "node": "Bela central",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "lista_espera": {
+      "ai_tool": [
+        [
+          {
+            "node": "Bela central",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "numeros_mes": {
+      "ai_tool": [
+        [
+          {
+            "node": "Bela central",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "pausar_bela": {
+      "ai_tool": [
+        [
+          {
+            "node": "Bela central",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "avisar_cliente": {
+      "ai_tool": [
+        [
+          {
+            "node": "Bela central",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Bela central": {
+      "main": [
+        [
+          {
+            "node": "Preparar respostas",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Preparar respostas": {
+      "main": [
+        [
+          {
+            "node": "Para a profissional?",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Para a cliente?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Para a profissional?": {
+      "main": [
+        [
+          {
+            "node": "Responder profissional",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Responder profissional": {
+      "main": [
+        [
+          {
+            "node": "Lembrar resposta",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Para a cliente?": {
+      "main": [
+        [
+          {
+            "node": "Avisar cliente",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Avisar cliente": {
+      "main": [
+        [
+          {
+            "node": "Lembrar que a Bela mandou",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "saveManualExecutions": true
+  },
+  "pinData": {}
+}

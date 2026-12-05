@@ -1,0 +1,366 @@
+{
+  "name": "Bela · rotinas",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "minutes",
+              "minutesInterval": 10
+            }
+          ]
+        }
+      },
+      "id": "5a28b913-d799-49f4-92fa-736905ae3694",
+      "name": "A cada 10 min",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "bela-vaga-liberada",
+        "responseMode": "onReceived",
+        "options": {}
+      },
+      "id": "f67c18ea-5d15-452e-bda5-9e4c3114f979",
+      "name": "Vaga liberada (banco)",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        520
+      ],
+      "webhookId": "72d6b52a-c36d-439f-9eae-02ff2b0964a0"
+    },
+    {
+      "parameters": {
+        "jsCode": "// ===================== CONFIG (edite aqui) =====================\nconst CONFIG = {\n  SUPABASE_URL: 'https://paoaebcxucoqbfhrytip.supabase.co',\n  EVOLUTION_URL: 'https://SUA-EVOLUTION.exemplo.com', // sem barra no final\n  WEBHOOK_SECRET: '',               // o MESMO valor de config_sistema.webhook_secret no Supabase\n};\n// ===============================================================\n// Cada mensagem sai pela instância do próprio studio (a da profissional também: vai para a conversa dela com ela mesma).\n// Duas entradas chegam aqui: o relógio (a cada 10 min) e o aviso de vaga liberada que o banco manda.\n\nconst base = {\n  supabase: CONFIG.SUPABASE_URL.replace(/\\/+$/, ''),\n  evolution: CONFIG.EVOLUTION_URL.replace(/\\/+$/, ''),\n};\nif (/SUA-EVOLUTION/.test(base.evolution)) throw new Error('Preencha EVOLUTION_URL no nó Config.');\n\nconst j = $json;\nconst veioDoWebhook = j.headers !== undefined && j.body !== undefined;\nif (!veioDoWebhook) {\n  return [{ json: { ...base, funcao: 'bela_rotina_coletar', corpo: {} } }];\n}\n\nif (!CONFIG.WEBHOOK_SECRET) throw new Error('Preencha WEBHOOK_SECRET no nó Config (igual ao config_sistema.webhook_secret).');\nif (String(j.headers['x-bela-secret'] ?? '') !== CONFIG.WEBHOOK_SECRET) return [];\nconst studio = String(j.body?.studio_id ?? '');\nconst inicio = String(j.body?.inicio ?? '');\nif (!/^[0-9a-f-]{36}$/i.test(studio) || Number.isNaN(Date.parse(inicio))) return [];\nreturn [{ json: { ...base, funcao: 'bela_rotina_vaga', corpo: { p_studio: studio, p_inicio: inicio } } }];\n"
+      },
+      "id": "6f7806cb-9bab-4143-ab71-57d8d71989f4",
+      "name": "Config",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        240,
+        400
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $json.supabase }}/rest/v1/rpc/{{ $json.funcao }}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json.corpo) }}",
+        "options": {}
+      },
+      "id": "5e86188f-5153-4a61-9608-49a14a11bef2",
+      "name": "O que mandar agora",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        480,
+        400
+      ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "name": "Bela · Supabase (secret)"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// Escreve as mensagens da rotina e define a ordem e o intervalo de cada envio.\n// Nada de disparo: uma mensagem por vez, intercalando os números, e cada número manda\n// no máximo uma mensagem a cada 40–90 s.\nconst cfg = $('Config').first().json;\nconst r = $input.first()?.json ?? {};\nconst itens = [...(r.clientes ?? []), ...(r.profissionais ?? [])].filter((i) => i && i.numero);\nif (!itens.length) return [];\n\nconst sorteia = (lista) => lista[Math.floor(Math.random() * lista.length)];\nconst reais = (v) => 'R$ ' + Number(v ?? 0).toFixed(2).replace('.', ',').replace(',00', '');\nconst telBonito = (t) => {\n  const d = String(t ?? '').replace(/\\D/g, '').replace(/^55(?=\\d{10,11}$)/, '');\n  return d.length === 11 ? `(${d.slice(0, 2)}) ${d.slice(2, 7)}-${d.slice(7)}`\n    : d.length === 10 ? `(${d.slice(0, 2)}) ${d.slice(2, 6)}-${d.slice(6)}` : String(t ?? '');\n};\n\n// Datas no fuso do studio\nconst partes = (iso, tz) => {\n  const p = Object.fromEntries(new Intl.DateTimeFormat('pt-BR', {\n    timeZone: tz, weekday: 'long', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit', hour12: false,\n  }).formatToParts(new Date(iso)).map((x) => [x.type, x.value]));\n  const diaIso = new Intl.DateTimeFormat('en-CA', { timeZone: tz }).format(new Date(iso));\n  return { semana: p.weekday.replace('-feira', ''), dia: `${p.day}/${p.month}`, hora: `${p.hour}:${p.minute}`, diaIso };\n};\nconst hojeIso = (tz) => new Intl.DateTimeFormat('en-CA', { timeZone: tz }).format(new Date());\nconst quandoLongo = (iso, tz) => {\n  const p = partes(iso, tz);\n  const hoje = hojeIso(tz);\n  const amanha = new Date(Date.parse(hoje + 'T12:00:00Z') + 86400000).toISOString().slice(0, 10);\n  if (p.diaIso === hoje) return `hoje às ${p.hora}`;\n  if (p.diaIso === amanha) return `amanhã às ${p.hora}`;\n  return `${p.semana} (${p.dia}) às ${p.hora}`;\n};\n\nfunction paraCliente(i) {\n  const e = i.estilo ?? {};\n  const tz = e.timezone || 'America/Porto_Velho';\n  const emo = (s) => (e.usa_emoji === false ? '' : s);\n  const nome = i.nome ? `, ${i.nome}` : '';\n  const oi = sorteia([`Oi${nome}!`, `Olá${nome}!`, `Oi${nome}, tudo bem?`]);\n  const studio = e.nome_studio || 'studio';\n  const apres = e.apresentacao === 'tom_dela' ? '' : ` Aqui é a Bela, do ${studio}.`;\n  const d = i.dados ?? {};\n  const ag = d.agendamento ?? {};\n  const servs = (ag.servicos ?? []).map((s) => s.nome).join(' + ') || 'seu atendimento';\n  const final = e.chama_de_amor ? sorteia([' Te espero, amor!', ' Beijo, flor!', '']) : '';\n\n  switch (i.tipo) {\n    case 'confirmacao':\n      return `${oi}${apres} ${sorteia(['Passando para confirmar', 'Vim confirmar'])} seu horário de ` +\n        `*${quandoLongo(ag.inicio, tz)}*: ${servs}${emo(' 💅')}\\n\\n` +\n        'Responde *1* para confirmar ou *2* se precisar remarcar.';\n    case 'reforco':\n      return `${oi} ${sorteia(['Lembrando', 'Só lembrando'])} que seu horário é *${quandoLongo(ag.inicio, tz)}* ` +\n        `(${servs}). Posso confirmar?\\n\\nResponde *1* para confirmar ou *2* se precisar remarcar.${final}`;\n    case 'sinal_expirado':\n      return `${oi} Como o comprovante do sinal não chegou no prazo, o horário de ${quandoLongo(ag.inicio, tz)} foi liberado.\\n\\n` +\n        `Se ainda quiser, me chama aqui que eu vejo outro horário pra você${emo(' 💕')}`;\n    case 'retorno': {\n      const hs = (d.horarios ?? []).map((h) => `*${quandoLongo(h.inicio, tz)}*`);\n      const ofertas = hs.length > 1 ? `Tenho ${hs[0]} ou ${hs[1]} livres` : `Tenho ${hs[0]} livre`;\n      const ultimo = String(d.ultimo_servico || d.servico || 'atendimento').toLowerCase();\n      return `${oi}${apres} ${sorteia(['Já está chegando a hora', 'Tá chegando a hora'])} da manutenção do seu ${ultimo}` +\n        `${emo(' ✨')}\\n\\n${ofertas} para ${d.servico}. Quer que eu reserve ${hs.length > 1 ? 'um deles' : 'pra você'}?`;\n    }\n    case 'lista_espera':\n      return `${oi} Abriu uma vaga *${quandoLongo(d.inicio, tz)}* para ${d.servico}, no dia que você queria${emo(' 🙌')}\\n\\n` +\n        'Quer ficar com ela? Me responde em até 15 minutos que eu já reservo.';\n    default:\n      return '';\n  }\n}\n\nfunction paraProfissional(i) {\n  const d = i.dados ?? {};\n  const tz = i.estilo?.timezone || 'America/Porto_Velho';\n  if (i.tipo === 'resumo_dia') {\n    const linhas = (d.agendamentos ?? []).map((a) => {\n      const p = partes(a.inicio, tz);\n      const sit = a.sinal_pendente ? ' ⏳ sinal' : a.confirmado ? ' ✅' : '';\n      return `${p.hora} · ${a.cliente?.nome || telBonito(a.cliente?.telefone)} · ${(a.servicos ?? []).map((s) => s.nome).join(' + ')}${sit}`;\n    });\n    const nome = i.nome ? `, ${i.nome}` : '';\n    return `☀️ Bom dia${nome}! Sua agenda de hoje:\\n\\n${linhas.join('\\n')}\\n\\n` +\n      `${d.total} atendimento${d.total > 1 ? 's' : ''} · ${d.confirmados} confirmado${d.confirmados === 1 ? '' : 's'}` +\n      ` · previsto ${reais(d.faturamento_previsto)}` +\n      (d.sinais_pendentes ? `\\n${d.sinais_pendentes} sinal(is) ainda não pago(s)` : '') +\n      '\\n\\nPara mudar algo, é só me falar aqui. Ex.: \"cancela a das 14h\" ou \"bloqueia sexta à tarde\".';\n  }\n  if (i.tipo === 'aviso_profissional' && d.motivo === 'sinal_expirado') {\n    const a = d.agendamento ?? {};\n    return `⏳ *Horário liberado*\\n${a.cliente?.nome || 'Cliente'} · ${telBonito(a.cliente?.telefone)}\\n` +\n      `${(a.servicos ?? []).map((s) => s.nome).join(' + ')}\\n${a.quando}\\n` +\n      'O comprovante do sinal não chegou no prazo. Avisei a cliente e, se tiver lista de espera, ofereço a vaga.';\n  }\n  return '';\n}\n\n// Escreve\nconst prontos = [];\nfor (const i of itens) {\n  let texto = (i.canal === 'cliente' ? paraCliente(i) : paraProfissional(i)).trim();\n  if (!texto) continue;\n  // Para a profissional: marca invisível, para a entrada não ler como pedido dela na conversa \"Você\"\n  if (i.canal !== 'cliente') texto += '\\u2063';\n  const instancia = i.instance;\n  if (!instancia) continue;\n  prontos.push({\n    item: i,\n    instancia,\n    texto,\n    url: `${cfg.evolution}/message/sendText/${instancia}`,\n    body: { number: String(i.numero), text: texto, delay: Math.min(5000, 1200 + texto.length * 20) },\n  });\n}\n\n// Intercala os números (round-robin) e espaça: cada número manda no máximo 1 mensagem a cada 40–90 s\nconst filas = new Map();\nfor (const p of prontos) {\n  if (!filas.has(p.instancia)) filas.set(p.instancia, []);\n  filas.get(p.instancia).push(p);\n}\nconst saida = [];\nwhile ([...filas.values()].some((f) => f.length)) {\n  const ativos = [...filas.values()].filter((f) => f.length);\n  for (const f of ativos) {\n    const p = f.shift();\n    const intervalo = 40 + Math.random() * 50;\n    p.espera = saida.length === 0 ? 1 : Math.max(4, Math.round(intervalo / ativos.length));\n    saida.push({ json: p });\n  }\n}\nreturn saida;\n"
+      },
+      "id": "b373c74a-6afd-4f06-a01d-0be203cc499d",
+      "name": "Escrever mensagens",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        720,
+        400
+      ]
+    },
+    {
+      "parameters": {
+        "batchSize": 1,
+        "options": {}
+      },
+      "id": "f8787288-3781-4970-9136-720c72ee7c3e",
+      "name": "Uma por vez",
+      "type": "n8n-nodes-base.splitInBatches",
+      "typeVersion": 3,
+      "position": [
+        960,
+        400
+      ]
+    },
+    {
+      "parameters": {
+        "resume": "timeInterval",
+        "amount": "={{ $json.espera }}",
+        "unit": "seconds"
+      },
+      "id": "1fa2feae-00e8-4610-a4b3-c7ba1b8ca60a",
+      "name": "Espaçar",
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        1200,
+        500
+      ],
+      "webhookId": "c31cbd32-3177-4425-908a-311c00615e77"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $json.url }}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json.body) }}",
+        "options": {}
+      },
+      "id": "25f34255-f82e-44f6-b748-5e81d48111f6",
+      "name": "Enviar",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1440,
+        500
+      ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "name": "Bela · Evolution"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "operation": "set",
+        "key": "=bela:sent:{{ $json.key?.id ?? 'falhou' }}",
+        "value": "1",
+        "keyType": "string",
+        "expire": true,
+        "ttl": 600
+      },
+      "id": "f9936c04-d5f0-4af1-94b9-eeb287e9d6d3",
+      "name": "Lembrar que a Bela mandou",
+      "type": "n8n-nodes-base.redis",
+      "typeVersion": 1,
+      "position": [
+        1680,
+        500
+      ],
+      "credentials": {
+        "redis": {
+          "name": "Bela · Redis"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $('Config').first().json.supabase }}/rest/v1/rpc/bela_envio_registrar",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ p_item: $('Espaçar').item.json.item, p_ok: !!$('Enviar').item.json.key?.id, p_erro: $('Enviar').item.json.key?.id ? null : String($('Enviar').item.json.error?.message ?? $('Enviar').item.json.message ?? 'falha no envio').slice(0, 300), p_texto: $('Espaçar').item.json.texto }) }}",
+        "options": {}
+      },
+      "id": "add6f1f9-fb7b-44aa-8dd1-0cd8b974efa6",
+      "name": "Registrar envio",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1920,
+        500
+      ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "name": "Bela · Supabase (secret)"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "content": "## Bela · rotinas\nRoda a cada 10 min para todos os studios. Horários no fuso de cada studio:\n- 7h–9h resumo do dia para a profissional (pelo WhatsApp do studio, na conversa \"Você\" dela)\n- 8h–20h mensagens para clientes, até 30 por studio por dia\n- 9h–11h reforço · 10h–19h retorno de manutenção · 18h–20h confirmação de véspera\n- sinal vencido libera o horário · 21h fecha o dia\n\n**Antes de ativar:** edite o CONFIG no nó *Config* e escolha as credenciais.",
+        "width": 520,
+        "height": 300,
+        "color": 6
+      },
+      "id": "512f1c6f-3c03-4a9c-8166-79dc8f463f5e",
+      "name": "Nota 10",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -40,
+        -40
+      ]
+    },
+    {
+      "parameters": {
+        "content": "### Sem disparo\nUma mensagem por vez, intercalando os números. Cada número manda no máximo 1 mensagem a cada 40–90 s. As mensagens variam de texto.",
+        "width": 760,
+        "height": 140,
+        "color": 3
+      },
+      "id": "55c5244e-fe79-4ab5-82d6-fdfe8b13a467",
+      "name": "Nota 11",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        940,
+        140
+      ]
+    },
+    {
+      "parameters": {
+        "content": "### Vaga liberada\nO banco chama `/webhook/bela-vaga-liberada` (pg_net, com `x-bela-secret`) quando um horário abre e há alguém na lista de espera daquele dia.",
+        "width": 520,
+        "height": 140,
+        "color": 3
+      },
+      "id": "d5716097-60eb-48f9-89f2-16c08e977b21",
+      "name": "Nota 12",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -40,
+        700
+      ]
+    }
+  ],
+  "connections": {
+    "A cada 10 min": {
+      "main": [
+        [
+          {
+            "node": "Config",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Vaga liberada (banco)": {
+      "main": [
+        [
+          {
+            "node": "Config",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Config": {
+      "main": [
+        [
+          {
+            "node": "O que mandar agora",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "O que mandar agora": {
+      "main": [
+        [
+          {
+            "node": "Escrever mensagens",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Escrever mensagens": {
+      "main": [
+        [
+          {
+            "node": "Uma por vez",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Uma por vez": {
+      "main": [
+        [],
+        [
+          {
+            "node": "Espaçar",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Espaçar": {
+      "main": [
+        [
+          {
+            "node": "Enviar",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Enviar": {
+      "main": [
+        [
+          {
+            "node": "Lembrar que a Bela mandou",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Lembrar que a Bela mandou": {
+      "main": [
+        [
+          {
+            "node": "Registrar envio",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Registrar envio": {
+      "main": [
+        [
+          {
+            "node": "Uma por vez",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "saveManualExecutions": true,
+    "timezone": "America/Porto_Velho"
+  },
+  "pinData": {}
+}

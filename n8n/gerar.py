@@ -114,7 +114,7 @@ codigo("Normalizar", "normalizar.js", 220, 400)
 liga("Webhook Evolution", "Normalizar")
 
 # ------------------------------------------------------------------ a profissional respondeu pelo celular: pausa
-portao("É mensagem da profissional?", "$json.fromMe === true", 440, 160)
+portao("É mensagem da profissional?", "$json.fromMe === true && !$json.proprio", 440, 160)
 espera("Espera 3s", 3, 660, 160)
 redis_get("Foi a Bela que mandou?", "bela:sent:{{ " + N + ".msgId }}", "enviada", 880, 160)
 portao("Não foi a Bela?", "!$json.enviada", 1100, 160)
@@ -122,6 +122,25 @@ redis_set("Pausar a Bela nesta conversa", "bela:pausa:" + CHAVE, "1", 43200, 132
 liga("Normalizar", "É mensagem da profissional?")
 cadeia("É mensagem da profissional?", "Espera 3s", "Foi a Bela que mandou?", "Não foi a Bela?",
        "Pausar a Bela nesta conversa")
+
+# ------------------------------------------------------------------ ela falando com a Bela (conversa "Você")
+# Não existe número central: a profissional escreve para ela mesma no WhatsApp do studio e isso vai
+# para o fluxo bela-central. O que a própria Bela escreveu ali (avisos, respostas) não volta.
+portao("É conversa dela com a Bela?", "$json.proprio === true", 440, -300)
+espera("Espera 3s (Você)", 3, 660, -300)
+redis_get("Foi a Bela que escreveu?", "bela:sent:{{ " + N + ".msgId }}", "enviada", 880, -300)
+portao("Foi ela que escreveu?", "!$json.enviada", 1100, -300)
+no("Mandar para a central", "n8n-nodes-base.httpRequest", 4.2, {
+    "method": "POST", "url": "={{ " + N + ".n8n }}/webhook/bela-central",
+    "sendHeaders": True, "headerParameters": {"parameters": [
+        {"name": "x-bela-secret", "value": "={{ " + N + ".segredo }}"}]},
+    "sendBody": True, "specifyBody": "json",
+    "jsonBody": "={{ JSON.stringify({ instance: " + N + ".instance, numero: " + N + ".telefone, msgId: "
+                + N + ".msgId, tipo: " + N + ".tipo, texto: " + N + ".texto }) }}",
+    "options": {}}, 1320, -300, onError="continueRegularOutput")
+liga("Normalizar", "É conversa dela com a Bela?")
+cadeia("É conversa dela com a Bela?", "Espera 3s (Você)", "Foi a Bela que escreveu?", "Foi ela que escreveu?",
+       "Mandar para a central")
 
 # ------------------------------------------------------------------ mensagem da cliente
 portao("É mensagem da cliente?", "$json.fromMe !== true", 440, 400)
@@ -349,6 +368,8 @@ liga("Preparar envios", "Para a cliente?")
 liga("Preparar envios", "Para a profissional?")
 cadeia("Para a cliente?", "Enviar para a cliente", "Lembrar que a Bela mandou")
 cadeia("Para a profissional?", "Avisar a profissional", "Registrar aviso")
+redis_set("Lembrar aviso", "bela:sent:{{ $json.key?.id ?? 'x' }}", "1", 600, 7920, 760)
+liga("Avisar a profissional", "Lembrar aviso")
 
 # ------------------------------------------------------------------ notas no canvas
 def nota(texto, x, y, w, h, cor=4):
@@ -361,6 +382,9 @@ nota("## Bela · entrada\nUm fluxo só para todos os studios. A config vem do Su
      "*Normalizar* e escolha as credenciais (veja `n8n/README.md`).", -40, 620, 460, 220, 6)
 nota("### Profissional respondeu pelo celular\nA Bela fica 12 h sem responder aquela cliente. Mensagens que a "
      "própria Bela mandou não contam (chave `bela:sent:<id>` no Redis).", 420, -20, 1100, 140, 3)
+nota("### Conversa \"Você\" = falar com a Bela\nNão existe número central. O que a profissional escreve para ela "
+     "mesma vai para o *bela-central*. Avisos e respostas da Bela levam uma marca invisível e a chave "
+     "`bela:sent:<id>`, para não voltarem.", 1540, -400, 700, 160, 3)
 nota("### Junta mensagens seguidas\nEspera 8 s: se chegar outra mensagem, só a última execução segue, "
      "levando todas juntas.", 2600, 680, 1700, 120, 3)
 nota("### Comprovante de Pix\nSó lê a foto se o plano tem sinal e a cliente tem sinal pendente. "

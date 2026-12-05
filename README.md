@@ -4,7 +4,9 @@ A secretária dos studios de beleza, no WhatsApp da profissional. Produto Nexla.
 
 - **Front:** React + Vite + TypeScript + Tailwind v4 + PWA (`src/`)
 - **Banco:** Supabase próprio da Bela (`supabase/migrations/`)
-- **Atendimento:** fluxo n8n `n8n/bela-entrada.json` (veja [`n8n/README.md`](n8n/README.md))
+- **n8n:** `bela-entrada` (clientes), `bela-rotinas` (confirmações, retorno, lista de espera, resumo), `bela-central`
+  (a profissional fala com a Bela) e `bela-teste` ("Testar a Bela" do painel). Veja [`n8n/README.md`](n8n/README.md)
+- **Edge function:** `supabase/functions/bela-testar` (chat de teste do painel)
 
 ## Rodar o painel
 
@@ -19,8 +21,9 @@ npm run build          # tsc + build de produção em dist/
 
 Projeto Supabase exclusivo da Bela: `paoaebcxucoqbfhrytip`.
 
-**Status:** já instalado (migrations 001 a 005, registradas em `supabase_migrations.schema_migrations`;
-`config_sistema` com `supabase_url` e `trial_dias`).
+**Status:** migrations 001 a 005 instaladas (registradas em `supabase_migrations.schema_migrations`;
+`config_sistema` com `supabase_url` e `trial_dias`). **Falta aplicar a 006** (`20261205000001_rotinas_central.sql`):
+cole no SQL Editor e clique em *Run* (ou `supabase db push`).
 
 Para instalar num projeto novo e vazio: cole [`supabase/bela_instalar.sql`](supabase/bela_instalar.sql) no
 SQL Editor e clique em *Run*. Novas mudanças de banco: um arquivo novo em `supabase/migrations/`, aplicado com
@@ -49,6 +52,7 @@ a mesma em *Redirect URLs*. Para "Entrar com Google", ative o provedor com os es
 | --- | --- |
 | `…01_schema.sql` | Tabelas, índices, RLS, trigger que protege `status/plano/trial_ate/whatsapp`, `config_versao` automático, buckets `bela-fotos` (público) e `bela-comprovantes` (privado) |
 | `…03_endurecer.sql` / `…04_permissoes.sql` | `search_path` fixo, funções só do servidor fora do painel, `grant`s explícitos nas tabelas |
+| `…20261205000001_rotinas_central.sql` | Rotinas e número central (só service role): `bela_rotina_coletar` (separa e já marca o que vai sair, sem duplicar entre execuções), `bela_rotina_vaga`, `bela_envio_registrar`, `bela_central_studio/agenda/cancelar/remarcar/finalizar/desbloquear/pausar`, `bela_bloquear`, `bela_lista_espera_ver`; coluna `envios.texto`; `bela_cliente_contexto` passa a trazer `mensagens_bela` |
 | `…05_agente.sql` | Funções das ferramentas do agente no n8n (só service role): `bela_ver_horarios`, `bela_agente_remarcar`, `bela_agente_cancelar`, `bela_agente_confirmar`, `bela_agente_sinal_pago`. Conferem que o agendamento é da cliente que está falando |
 | `…02_rpc.sql` | `bela_config`, `bela_horarios_livres`, `bela_agendar`, `bela_remarcar`, `bela_cancelar`, `bela_confirmar`, `bela_sinal_pago`, `bela_finalizar`, `bela_fechar_dia`, `bela_cliente_contexto`, lista de espera (`entrar`, `responder`, `vaga_oferecer`, `expirar`), `bela_resumo_dia`, `bela_numeros_mes`, `bela_registrar_mensagem`, `bela_meu_studio`, `bela_ativar` |
 
@@ -61,7 +65,8 @@ Erros de negócio voltam como `{ "ok": false, "erro": "..." }`, por exemplo `hor
 ## Status por fase
 
 - [x] **Fase 1:** migration, RLS, storage, RPCs, login, assistente (etapas 1 a 6 completas; 7 e 8 com marcador), agenda, clientes, início, lista de espera, ajustes
-- [ ] Fase 2: edge functions da Evolution, `bela-teste`, chat "testar a Bela" (`bela-entrada` pronto no n8n)
-- [ ] Fase 3: `bela-central` e rotinas
-- [ ] Fase 4: retorno de manutenção e envio da lista de espera (as RPCs já existem)
+- [ ] Fase 2: edge functions da Evolution (conectar WhatsApp pelo painel). Prontos: `bela-entrada`, `bela-teste`,
+  edge function `bela-testar` e o chat "Testar a Bela" (etapa 8)
+- [x] Fase 3: `bela-central` e `bela-rotinas` (confirmação de véspera, reforço, sinal vencido, resumo das 7h, fechar o dia)
+- [x] Fase 4: retorno de manutenção e envio da lista de espera (dentro de `bela-rotinas`)
 - [ ] Fase 5: ícones PNG do PWA, `bela-ics`, `/admin`
