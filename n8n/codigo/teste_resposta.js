@@ -9,7 +9,8 @@ const passos = (ag.intermediateSteps ?? []).map((p) => ({ tool: p.action?.tool, 
 
 let texto = String(ag.output ?? '').trim()
   .replace(/\s*\(?\s*(?:id\s*:?\s*)?\b[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\b\s*\)?/gi, '')
-  .replace(/\*\*/g, '*').trim();
+  .replace(/\*\*/g, '*')
+  .replace(/\[(?:chama|chamou|usa|usou)[^\]]*\]\s*/gi, '').trim(); // tira a anotação do exemplo, se o modelo copiar
 let baloes = texto.split(/\n\s*\n/).map((s) => s.trim()).filter(Boolean);
 if (baloes.length > 3) baloes = [...baloes.slice(0, 2), baloes.slice(2).join('\n\n')];
 
