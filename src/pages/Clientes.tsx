@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
-import { AreaTexto, Aviso, Botao, Campo, Entrada, Gaveta, PontoStatus, Spinner, Titulo, Vazio } from '../components/ui'
+import { IconeBusca } from '../components/icones'
+import { AreaTexto, atraso, Avatar, Aviso, Botao, Campo, Entrada, Gaveta, PontoStatus, Spinner, Titulo, Vazio } from '../components/ui'
 import { supabase } from '../lib/supabase'
 import { dataCurta, dataRelativa, local } from '../lib/tempo'
 import { SELECT_AGENDAMENTO, STATUS_INFO, type Agendamento, type Cliente, type Studio } from '../lib/tipos'
@@ -28,22 +29,27 @@ export default function Clientes() {
 
   return (
     <div>
-      <Titulo>Clientes</Titulo>
-      <Entrada placeholder="Buscar por nome ou telefone" value={busca} onChange={(e) => setBusca(e.target.value)} className="mb-4" />
+      <Titulo sobre={lista ? `${lista.length} cliente${lista.length === 1 ? '' : 's'}` : 'Suas clientes'}>Clientes</Titulo>
+      <div className="surgir relative mb-5" style={atraso(1)}>
+        <span className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-suave"><IconeBusca tamanho={19} /></span>
+        <Entrada placeholder="Buscar por nome ou telefone" value={busca} onChange={(e) => setBusca(e.target.value)} className="rounded-full pl-11" />
+      </div>
       {lista === null ? <Spinner /> : lista.length === 0 ? (
         <Vazio>{busca ? 'Ninguém encontrado.' : 'Suas clientes aparecem aqui quando forem agendadas.'}</Vazio>
       ) : (
-        <div className="divide-y divide-linha overflow-hidden rounded-3xl border border-linha bg-superficie">
+        <div className="papel surgir divide-y divide-linha overflow-hidden rounded-[24px]">
           {lista.map((c) => (
             <button key={c.id} onClick={() => setAberta(c)} className="flex w-full items-center gap-3 px-4 py-3.5 text-left active:bg-nude-100">
-              <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-nude-100 font-serif text-lg text-rose-600">
-                {(c.nome || '?').charAt(0).toUpperCase()}
-              </span>
+              <Avatar nome={c.nome} />
               <span className="min-w-0 flex-1">
-                <span className="block truncate font-medium">{c.nome || 'Sem nome'}</span>
+                <span className="block truncate font-semibold">{c.nome || 'Sem nome'}</span>
                 <span className="block text-sm text-suave">{telefoneBonito(c.telefone)}</span>
               </span>
-              {c.proxima_manutencao && <span className="text-xs text-suave">manut. {dataCurta(c.proxima_manutencao).slice(0, 5)}</span>}
+              {c.proxima_manutencao && (
+                <span className="shrink-0 rounded-full bg-pessego/35 px-2.5 py-1 text-right text-[11px] font-semibold leading-tight text-vinho">
+                  volta {dataCurta(c.proxima_manutencao).slice(0, 5)}
+                </span>
+              )}
             </button>
           ))}
         </div>
@@ -89,16 +95,16 @@ function Ficha({ studio, cliente, aoSalvar }: { studio: Studio; cliente: Cliente
     <div className="space-y-4">
       <Campo rotulo="Nome"><Entrada value={nome} onChange={(e) => setNome(e.target.value)} /></Campo>
       <a href={linkWhatsapp(cliente.telefone)} target="_blank" rel="noreferrer"
-        className="flex h-12 items-center justify-center rounded-2xl bg-[#25d366] font-medium text-white">
+        className="flex h-12 items-center justify-center rounded-full bg-[#1f8f4e] font-semibold text-white shadow-[inset_0_1px_0_rgb(255_255_255/0.2)]">
         Chamar no WhatsApp · {telefoneBonito(cliente.telefone)}
       </a>
       <div className="grid grid-cols-2 gap-3 text-sm">
-        <div className="rounded-2xl bg-superficie p-3">
+        <div className="papel rounded-2xl p-3.5">
           <p className="text-suave">Último serviço</p>
           <p className="font-medium">{ultimoServico ?? '—'}</p>
           <p className="text-xs text-suave">{dataCurta(cliente.ultimo_atendimento)}</p>
         </div>
-        <div className="rounded-2xl bg-superficie p-3">
+        <div className="papel rounded-2xl p-3.5">
           <p className="text-suave">Próxima manutenção</p>
           <p className="font-medium">{dataCurta(cliente.proxima_manutencao)}</p>
         </div>

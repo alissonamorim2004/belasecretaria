@@ -66,6 +66,6 @@ export function useAgenda(studio: Studio, de: string, ate: string) {
 export async function pendentesDeMarcacao(studioId: string) {
   const { data } = await supabase.from('agendamentos').select(SELECT_AGENDAMENTO)
     .eq('studio_id', studioId).in('status', ['agendado', 'confirmado'])
-    .lt('inicio', new Date().toISOString()).order('inicio')
+    .lt('fim', new Date().toISOString()).order('inicio')
   return (data as unknown as Agendamento[]) ?? []
 }

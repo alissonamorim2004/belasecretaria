@@ -47,13 +47,22 @@ export function EtapaTestar({ aoConcluir }: EtapaProps) {
 
   return (
     <div className="space-y-4">
-      <div className="rounded-3xl border border-linha bg-[#efe7dd] p-4">
+      <div className="overflow-hidden rounded-3xl border border-linha bg-[#efe7dd]">
+        <div className="flex items-center gap-3 bg-vinho px-4 py-3 text-[#fbeee8]">
+          <img src="/bela/avatar.webp" alt="" width={40} height={40} className="h-10 w-10 rounded-full object-cover ring-2 ring-white/20" />
+          <div className="leading-tight">
+            <p className="font-semibold">Bela</p>
+            <p className="text-xs text-[#fbeee8]/65">secretária do {studio.nome_studio || 'seu studio'}</p>
+          </div>
+        </div>
+        <div className="p-4">
         <div className="max-w-[85%] rounded-2xl rounded-tl-sm bg-white px-3.5 py-2.5 text-[15px] shadow-sm">
           Oi! Quanto é o alongamento? 💅
         </div>
         <p className="mt-4 text-center text-sm text-suave">
           Em breve você vai poder conversar aqui com a Bela como se fosse uma cliente.
         </p>
+        </div>
       </div>
       {ativa ? (
         <>

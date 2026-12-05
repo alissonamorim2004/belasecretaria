@@ -1,6 +1,7 @@
 import { useEffect, useState, type ReactElement } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { Aviso } from '../../components/ui'
+import { IconeSeta } from '../../components/icones'
+import { Aviso, MarcaBela } from '../../components/ui'
 import { useStudioPronto } from '../../state/studio'
 import EtapaFala from './EtapaFala'
 import EtapaFotos from './EtapaFotos'
@@ -50,21 +51,23 @@ export default function Configurar() {
   const total = ETAPAS.length
 
   return (
-    <div className="safe-top mx-auto min-h-full max-w-xl px-5 pb-16 pt-5">
-      <div className="mb-6 flex items-center gap-3">
+    <div className="safe-top mx-auto min-h-full max-w-xl px-5 pb-16 [--topo:1.25rem] md:[--topo:2.5rem]">
+      <div className="mb-8 flex items-center gap-3">
         {etapa > 1 ? (
-          <button onClick={() => ir(etapa - 1)} className="grid h-10 w-10 place-items-center rounded-full bg-nude-100 text-suave" aria-label="Voltar">‹</button>
-        ) : <span className="h-10 w-10" />}
-        <div className="flex-1">
-          <div className="h-1.5 overflow-hidden rounded-full bg-nude-200">
-            <div className="h-full rounded-full bg-rose-400 transition-all duration-500" style={{ width: `${(etapa / total) * 100}%` }} />
-          </div>
-          <p className="mt-1.5 text-xs text-suave">Etapa {etapa} de {total}</p>
+          <button onClick={() => ir(etapa - 1)} className="papel grid h-11 w-11 shrink-0 place-items-center rounded-full text-suave ring-1 ring-linha" aria-label="Voltar"><IconeSeta dir="esquerda" /></button>
+        ) : <MarcaBela tamanho={44} />}
+        <div className="flex flex-1 gap-1">
+          {ETAPAS.map((_, i) => (
+            <span key={i} className={`h-1.5 flex-1 rounded-full transition-all duration-500 ${i < etapa - 1 ? 'bg-rose-400' : i === etapa - 1 ? 'bg-pessego' : 'bg-nude-200'}`} />
+          ))}
         </div>
       </div>
 
-      <h1 className="font-serif text-[2rem] font-semibold leading-tight">{titulo}</h1>
-      <p className="mb-6 mt-1 text-suave">{sub}</p>
+      <div key={etapa} className="surgir">
+        <p className="rotulo-sobre text-rose-400">Etapa {etapa} de {total}</p>
+        <h1 className="mt-2 font-serif text-[2.5rem] leading-[1.02] tracking-[-0.02em]">{titulo}</h1>
+        <p className="mb-7 mt-2 text-suave">{sub}</p>
+      </div>
 
       {erro && <div className="mb-4"><Aviso tipo="erro">{erro}</Aviso></div>}
       <C key={etapa} aoConcluir={() => ir(etapa + 1)} rotuloBotao={etapa === total ? 'Concluir' : 'Continuar'} />
