@@ -16,6 +16,7 @@ CRED_SUPABASE = {"httpHeaderAuth": {"name": "Bela · Supabase (secret)"}}
 CRED_EVOLUTION = {"httpHeaderAuth": {"name": "Bela · Evolution"}}
 CRED_OPENAI = {"openAiApi": {"name": "Bela · OpenAI"}}
 CRED_REDIS = {"redis": {"name": "Bela · Redis"}}
+CRED_POSTGRES = {"postgres": {"name": "Bela · Postgres (memória)"}}
 
 N = "$('Normalizar').first().json"
 CFG = "$('Config pronta').first().json"
@@ -258,9 +259,10 @@ no("OpenAI", "@n8n/n8n-nodes-langchain.lmChatOpenAi", 1.2, {
     "options": {"temperature": 0.4}}, 6500, 800, credentials=CRED_OPENAI)
 liga("OpenAI", "Bela", "ai_languageModel")
 
-no("Memória da conversa", "@n8n/n8n-nodes-langchain.memoryRedisChat", 1.4, {
+# Memória no Postgres (tabela n8n.bela_memoria, usuário bela_n8n): fica guardada e dá para consultar
+no("Memória da conversa", "@n8n/n8n-nodes-langchain.memoryPostgresChat", 1.3, {
     "sessionIdType": "customKey", "sessionKey": "={{ $json.sessionId }}",
-    "sessionTTL": 2592000, "contextWindowLength": 20}, 6660, 800, credentials=CRED_REDIS)
+    "tableName": "bela_memoria", "contextWindowLength": 20}, 6660, 800, credentials=CRED_POSTGRES)
 liga("Memória da conversa", "Bela", "ai_memory")
 
 MP = "$('Montar prompt').first().json"

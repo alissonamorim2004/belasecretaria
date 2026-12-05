@@ -74,7 +74,7 @@ f.liga("Texto da mensagem", "Montar prompt central")
 f.agente("Bela central", 2420, 560, iteracoes=8)
 f.liga("Montar prompt central", "Bela central")
 f.modelo("OpenAI", "Bela central", 2200, 860, temperatura=0.3)
-f.memoria("Memória da central", "Bela central", 2340, 860, ttl=604800, janela=16)
+f.memoria_postgres("Memória da central", "Bela central", 2340, 860, janela=16)
 
 MP = "$('Montar prompt central').first().json"
 SERVICOS = (fa("servicos", "ids dos serviços (da lista SERVIÇOS), separados por vírgula") +

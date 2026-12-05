@@ -73,7 +73,7 @@ Webhook → Normalizar ─┬─ ela escreveu para ela mesma (conversa "Você") 
                       └─ mensagem da cliente → config do studio → pausada? → áudio vira texto
                          → espera 8 s juntando mensagens seguidas → contexto da cliente
                          → (foto + sinal pendente: lê o comprovante, salva e marca o sinal como pago)
-                         → agente (OpenAI + memória Redis + ferramentas no Supabase)
+                         → agente (OpenAI + memória no Postgres + ferramentas no Supabase)
                          → balões e fotos para a cliente + avisos para a profissional (na conversa "Você" dela)
 ```
 
@@ -85,8 +85,14 @@ Webhook → Normalizar ─┬─ ela escreveu para ela mesma (conversa "Você") 
 | `Bela · Evolution` | Header Auth | Name `apikey`, Value = API key global da Evolution |
 | `Bela · OpenAI` | OpenAI | sua chave da OpenAI |
 | `Bela · Redis` | Redis | host, porta, senha do Redis |
+| `Bela · Postgres (memória)` | Postgres | host do pooler (`aws-1-us-east-2.pooler.supabase.com`), porta `5432`, database `postgres`, usuário `bela_n8n.paoaebcxucoqbfhrytip`, a senha que você definiu, SSL ligado |
 
 A chave secret do Supabase ignora o RLS. Ela fica só no n8n, nunca no painel.
+
+**Memória no Postgres.** A memória das conversas (entrada e central) fica na tabela `n8n.bela_memoria`
+(migration `20261205000003`). O schema `n8n` não aparece na API do painel, e o usuário `bela_n8n` só mexe nele.
+Depois da migration, defina a senha: `alter role bela_n8n password '...';` (não vai para o git).
+Para apagar a conversa de uma cliente (LGPD): `select bela_apagar_memoria('<studio>', '<telefone>');` (sem telefone: o studio todo).
 
 ### 2. Importar
 
@@ -139,9 +145,7 @@ Em cada instância de studio, configure (o painel faz isso quando cria a instân
 | `bela:pausa:<instância>:<telefone>` | a profissional respondeu pelo celular | 12 h |
 | `bela:sent:<id>` | mensagem que a própria Bela mandou | 10 min |
 | `bela:buf:` / `bela:last:<instância>:<telefone>` | junta mensagens seguidas | até processar / 2 min |
-| `bela:mem:<instância>:<telefone>` | memória da conversa (últimas 20 mensagens) | 30 dias |
-| `bela:central:<studio>` | memória da conversa da profissional com a Bela | 7 dias |
-| `bela:mem:teste:<studio>:<sessão>` | chat "Testar a Bela" | 1 hora |
+| `bela:mem:teste:<studio>:<sessão>` | chat "Testar a Bela" (as conversas reais ficam no Postgres) | 1 hora |
 
 Para tirar a pausa de uma conversa na mão: `DEL bela:pausa:<instância>:<telefone>`.
 
