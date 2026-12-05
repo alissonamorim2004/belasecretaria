@@ -4,6 +4,7 @@ A secretária dos studios de beleza, no WhatsApp da profissional. Produto Nexla.
 
 - **Front:** React + Vite + TypeScript + Tailwind v4 + PWA (`src/`)
 - **Banco:** Supabase próprio da Bela (`supabase/migrations/`)
+- **Atendimento:** fluxo n8n `n8n/bela-entrada.json` (veja [`n8n/README.md`](n8n/README.md))
 
 ## Rodar o painel
 
@@ -60,7 +61,7 @@ Erros de negócio voltam como `{ "ok": false, "erro": "..." }`, por exemplo `hor
 ## Status por fase
 
 - [x] **Fase 1:** migration, RLS, storage, RPCs, login, assistente (etapas 1 a 6 completas; 7 e 8 com marcador), agenda, clientes, início, lista de espera, ajustes
-- [ ] Fase 2: edge functions da Evolution, `bela-entrada`, `bela-teste`, chat "testar a Bela"
+- [ ] Fase 2: edge functions da Evolution, `bela-teste`, chat "testar a Bela" (`bela-entrada` pronto no n8n)
 - [ ] Fase 3: `bela-central` e rotinas
 - [ ] Fase 4: retorno de manutenção e envio da lista de espera (as RPCs já existem)
 - [ ] Fase 5: ícones PNG do PWA, `bela-ics`, `/admin`
