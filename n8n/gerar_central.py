@@ -23,7 +23,7 @@ f.cadeia("Webhook central", "Normalizar central", "Buscar studio")
 # ------------------------------------------------------------------ atalhos #pausar / #voltar
 ATALHO = "(() => { const t = String(" + N + ".texto ?? '').trim().toLowerCase(); " \
          "return t === '#pausar' ? true : t === '#voltar' ? false : null; })()"
-f.portao("É studio?", "!!$json.studio?.id", 660, 400)
+f.portao("É studio?", "!!$json.studio?.id && (!$json.evolution_token || $json.evolution_token === " + N + ".apikey)", 660, 400)
 f.portao("É atalho?", ATALHO + " !== null", 880, 300)
 f.rpc("Pausar ou voltar", "bela_central_pausar",
       "{ p_studio: $('Buscar studio').first().json.studio.id, p_pausar: " + ATALHO + " }", 1100, 300, continua=True)

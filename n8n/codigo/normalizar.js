@@ -5,6 +5,7 @@ const CONFIG = {
   N8N_URL: 'https://SEU-N8N.exemplo.com',             // sem barra: para onde vão as conversas da profissional com a Bela
   WEBHOOK_SECRET: '',               // o MESMO valor de config_sistema.webhook_secret (protege o /webhook/bela-central)
   WEBHOOK_TOKEN: '',                // se preencher, a URL do webhook na Evolution precisa ter ?t=ESTE_TOKEN
+                                    // (use o mesmo valor de config_sistema.webhook_secret: o painel já cria assim)
   SO_ESTES_NUMEROS: [],             // para testar: a Bela só responde estes números (vazio = responde todo mundo)
   MAX_IDADE_SEG: 300,               // ignora mensagens mais velhas que isso (reenvio após queda)
 };
@@ -22,6 +23,14 @@ const b = req.body ?? req;
 if (CONFIG.WEBHOOK_TOKEN && String(req.query?.t ?? '') !== CONFIG.WEBHOOK_TOKEN) return [];
 
 const evento = String(b.event ?? '').toLowerCase().replace(/_/g, '.');
+// WhatsApp conectou/desconectou: atualiza o status no painel
+if (evento === 'connection.update') {
+  const c = Array.isArray(b.data) ? b.data[0] : b.data;
+  const inst = String(b.instance ?? '');
+  if (!inst || !c?.state) return [];
+  return [{ json: { evento: 'conexao', supabase: CONFIG.SUPABASE_URL.replace(/\/+$/, ''), instance: inst,
+    estado: String(c.state), apikey: String(b.apikey ?? '') } }];
+}
 if (evento !== 'messages.upsert') return [];
 
 const d = Array.isArray(b.data) ? b.data[0] : b.data;
@@ -81,6 +90,8 @@ if (proprio && String(texto).includes(MARCA)) return []; // foi a Bela que escre
 
 return [{
   json: {
+    evento: 'mensagem',
+    apikey: String(b.apikey ?? ''), // chave da instância, conferida com a do studio em "Config pronta"
     supabase: CONFIG.SUPABASE_URL.replace(/\/+$/, ''),
     evolution: CONFIG.EVOLUTION_URL.replace(/\/+$/, ''),
     n8n: CONFIG.N8N_URL.replace(/\/+$/, ''),

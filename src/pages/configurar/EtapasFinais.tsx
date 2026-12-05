@@ -1,26 +1,180 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { IconeSeta } from '../../components/icones'
-import { Aviso, Botao, cx } from '../../components/ui'
+import { Aviso, Botao, cx, Spinner } from '../../components/ui'
 import { rpc, supabase } from '../../lib/supabase'
 import { dataCurta } from '../../lib/tempo'
-import { ehIOS } from '../../lib/util'
+import { ehCelular, ehIOS, telefoneBonito, telefoneE164 } from '../../lib/util'
 import { useStudioPronto } from '../../state/studio'
 import type { EtapaProps } from './etapas'
 
-/** Etapa 7. A conexão com a Evolution entra na Fase 2. */
-export function EtapaWhatsapp({ aoConcluir, rotuloBotao }: EtapaProps) {
-  const { studio } = useStudioPronto()
+/** Chama uma edge function e devolve { ok, erro?, ...dados }, lendo o erro do corpo quando vier status 4xx/5xx */
+async function funcao<T = Record<string, unknown>>(nome: string, body: Record<string, unknown>): Promise<{ ok: boolean; erro?: string } & T> {
+  const { data, error } = await supabase.functions.invoke(nome, { body })
+  if (error) {
+    let erro = 'indisponivel'
+    if ('context' in error) {
+      try { erro = (await (error as { context: Response }).context.json()).erro ?? erro } catch { /* sem corpo */ }
+    }
+    return { ok: false, erro } as { ok: boolean; erro?: string } & T
+  }
+  return data
+}
+
+const ERROS_WHATSAPP: Record<string, string> = {
+  telefone_invalido: 'Confira o número: DDD + número, ex.: 69 99999-0000.',
+  sem_login: 'Sua sessão expirou. Entre de novo.',
+  evolution_nao_configurada: 'A conexão ainda não foi ligada pela equipe da Bela.',
+  evolution_sem_licenca: 'O servidor do WhatsApp está aguardando ativação pela equipe da Bela.',
+  nao_gerou_codigo: 'Não consegui gerar o código agora. Tente de novo em instantes.',
+}
+const erroWhatsapp = (e?: string) => ERROS_WHATSAPP[e ?? ''] ?? 'Não consegui falar com o WhatsApp agora. Tente de novo.'
+
+/** Etapa 7. Conectar o WhatsApp: código de pareamento (no celular) ou QR code (no computador). */
+export function EtapaWhatsapp({ aoConcluir, rotuloBotao, edicao }: EtapaProps) {
+  const { studio, recarregar } = useStudioPronto()
+  const [modo, setModo] = useState<'codigo' | 'qr'>(ehCelular() ? 'codigo' : 'qr')
+  const [numero, setNumero] = useState(studio.telefone_whatsapp ? telefoneBonito(studio.telefone_whatsapp) : '')
+  const [codigo, setCodigo] = useState<string | null>(null)
+  const [qr, setQr] = useState<string | null>(null)
+  const [carregando, setCarregando] = useState(false)
+  const [erro, setErro] = useState<string | null>(null)
+  const [copiado, setCopiado] = useState(false)
+  const [confirmarSaida, setConfirmarSaida] = useState(false)
+  const conectado = studio.evolution_status === 'conectado'
+  const esperando = Boolean(codigo || qr)
+
+  // Enquanto o código/QR está na tela, confere a cada 4 s se ela já conectou (até 3 min)
+  useEffect(() => {
+    if (!esperando) return
+    let vivo = true
+    const inicio = Date.now()
+    const t = setInterval(async () => {
+      if (Date.now() - inicio > 180_000) {
+        clearInterval(t)
+        if (vivo) { setCodigo(null); setQr(null); setErro('O código expirou. Gere outro.') }
+        return
+      }
+      const r = await funcao<{ estado: string }>('bela-whatsapp', { acao: 'estado' })
+      if (vivo && r.ok && r.estado === 'conectado') {
+        clearInterval(t)
+        setCodigo(null)
+        setQr(null)
+        await recarregar()
+      }
+    }, 4000)
+    return () => { vivo = false; clearInterval(t) }
+  }, [esperando, recarregar])
+
+  async function gerar() {
+    setErro(null)
+    const e164 = telefoneE164(numero)
+    if (modo === 'codigo' && !e164) return setErro(ERROS_WHATSAPP.telefone_invalido)
+    setCarregando(true)
+    try {
+      const r = await funcao<{ estado: string; codigo?: string; qr?: string }>('bela-whatsapp',
+        { acao: 'conectar', modo, numero: e164 })
+      if (!r.ok) return setErro(erroWhatsapp(r.erro))
+      if (r.estado === 'conectado') return void (await recarregar())
+      if (modo === 'codigo' && !r.codigo) return setErro(ERROS_WHATSAPP.nao_gerou_codigo)
+      if (modo === 'qr' && !r.qr) return setErro(ERROS_WHATSAPP.nao_gerou_codigo)
+      setCodigo(r.codigo ?? null)
+      setQr(r.qr ?? null)
+    } finally {
+      setCarregando(false)
+    }
+  }
+
+  async function desconectar() {
+    if (!confirmarSaida) return setConfirmarSaida(true)
+    setCarregando(true)
+    try {
+      const r = await funcao('bela-whatsapp', { acao: 'desconectar' })
+      if (!r.ok) setErro(erroWhatsapp(r.erro))
+      await recarregar()
+    } finally {
+      setCarregando(false)
+      setConfirmarSaida(false)
+    }
+  }
+
+  async function copiar() {
+    if (!codigo) return
+    try { await navigator.clipboard.writeText(codigo); setCopiado(true); setTimeout(() => setCopiado(false), 2000) } catch { /* sem permissão */ }
+  }
+
+  if (conectado) {
+    return (
+      <div className="space-y-4">
+        <Aviso tipo="ok">WhatsApp conectado{studio.telefone_whatsapp ? `: ${telefoneBonito(studio.telefone_whatsapp)}` : ''}. A Bela já pode responder suas clientes.</Aviso>
+        {erro && <Aviso tipo="erro">{erro}</Aviso>}
+        <Botao onClick={aoConcluir} className="w-full">{rotuloBotao}</Botao>
+        {edicao && (
+          <Botao variante="perigo" onClick={desconectar} carregando={carregando} className="w-full">
+            {confirmarSaida ? 'Tocar de novo para desconectar' : 'Desconectar o WhatsApp'}
+          </Botao>
+        )}
+      </div>
+    )
+  }
+
+  const codigoBonito = codigo && codigo.length === 8 ? `${codigo.slice(0, 4)}-${codigo.slice(4)}` : codigo
+
   return (
     <div className="space-y-4">
-      {studio.evolution_status === 'conectado' ? (
-        <Aviso tipo="ok">WhatsApp conectado{studio.telefone_whatsapp ? `: ${studio.telefone_whatsapp}` : ''}.</Aviso>
-      ) : (
-        <Aviso>
-          A conexão com o seu WhatsApp (código de pareamento no celular, QR code no computador) chega na próxima
-          atualização. Você pode seguir e conectar depois em <b>Ajustes → WhatsApp</b>.
-        </Aviso>
+      <div className="grid grid-cols-2 gap-1 rounded-full bg-nude-100 p-1">
+        {([['codigo', 'Neste celular'], ['qr', 'No computador']] as const).map(([m, rot]) => (
+          <button key={m} type="button" onClick={() => { setModo(m); setCodigo(null); setQr(null); setErro(null) }}
+            className={cx('h-10 rounded-full text-sm font-semibold transition', modo === m ? 'bg-white text-vinho shadow-sm' : 'text-suave')}>
+            {rot}
+          </button>
+        ))}
+      </div>
+
+      {modo === 'codigo' && !codigo && (
+        <div className="space-y-3">
+          <p className="text-suave">Digite o número do WhatsApp em que suas clientes chamam. Eu gero um código para você colar no WhatsApp.</p>
+          <input value={numero} onChange={(e) => setNumero(e.target.value)} inputMode="tel" placeholder="69 99999-0000"
+            className="h-12 w-full rounded-2xl bg-white px-4 text-[17px] outline-none ring-1 ring-linha focus:ring-vinho/40" />
+        </div>
       )}
-      <Botao onClick={aoConcluir} className="w-full">{rotuloBotao}</Botao>
+
+      {modo === 'qr' && !qr && (
+        <p className="text-suave">Abra esta página no computador e aponte a câmera do WhatsApp do celular para o QR code.</p>
+      )}
+
+      {codigo && (
+        <div className="rounded-3xl border border-linha bg-superficie p-5 text-center">
+          <p className="text-sm text-suave">Seu código</p>
+          <button type="button" onClick={copiar} className="mt-1 font-mono text-4xl font-bold tracking-[0.12em] text-vinho">{codigoBonito}</button>
+          <p className="mt-1 text-xs text-suave">{copiado ? 'Copiado!' : 'Toque no código para copiar'}</p>
+          <ol className="mt-4 list-decimal space-y-1 pl-5 text-left text-sm text-suave">
+            <li>Abra o <b>WhatsApp</b> e vá em <b>Aparelhos conectados</b> (no iPhone, em Configurações; no Android, no menu ⋮).</li>
+            <li>Toque em <b>Conectar aparelho</b> e depois em <b>Conectar com número de telefone</b>.</li>
+            <li>Digite o código acima. Pronto: aqui atualiza sozinho.</li>
+          </ol>
+        </div>
+      )}
+
+      {qr && (
+        <div className="rounded-3xl border border-linha bg-white p-5 text-center">
+          <img src={qr.startsWith('data:') ? qr : `data:image/png;base64,${qr}`} alt="QR code do WhatsApp" className="mx-auto w-64 max-w-full" />
+          <ol className="mt-4 list-decimal space-y-1 pl-5 text-left text-sm text-suave">
+            <li>No celular, abra o <b>WhatsApp</b> → <b>Aparelhos conectados</b> → <b>Conectar aparelho</b>.</li>
+            <li>Aponte a câmera para este QR code. Aqui atualiza sozinho quando conectar.</li>
+          </ol>
+        </div>
+      )}
+
+      {esperando && (
+        <p className="flex items-center justify-center gap-2 text-sm text-suave"><Spinner pequeno /> esperando você conectar…</p>
+      )}
+      {erro && <Aviso tipo="erro">{erro}</Aviso>}
+
+      <Botao onClick={gerar} carregando={carregando} className="w-full">
+        {esperando ? 'Gerar outro' : modo === 'codigo' ? 'Gerar código' : 'Mostrar QR code'}
+      </Botao>
+      <p className="text-center text-xs text-suave">Suas conversas continuam aparecendo no seu celular normalmente.</p>
+      <Botao variante="fantasma" onClick={aoConcluir} className="w-full">{edicao ? 'Voltar' : 'Conectar depois'}</Botao>
     </div>
   )
 }
@@ -54,11 +208,9 @@ function ChatTeste({ nomeStudio }: { nomeStudio: string }) {
     setFalas((f) => [...f, { de: 'cliente', texto: msg }])
     setEsperando(true)
     try {
-      const { data, error } = await supabase.functions.invoke('bela-testar', { body: { mensagem: msg, sessao } })
-      let erro = error ? 'n8n_indisponivel' : (data?.ok === false ? data.erro : null)
-      if (error && 'context' in error) {
-        try { erro = (await (error as { context: Response }).context.json()).erro ?? erro } catch { /* sem corpo */ }
-      }
+      const data = await funcao<{ baloes?: string[]; fotos?: string[]; acoes?: { descricao: string }[] }>(
+        'bela-testar', { mensagem: msg, sessao })
+      const erro = data.ok ? null : (data.erro ?? 'n8n_indisponivel')
       if (erro) {
         setFalas((f) => [...f, { de: 'sistema', texto: ERROS_TESTE[erro] ?? 'Não consegui falar com a Bela agora.' }])
       } else {

@@ -29,6 +29,7 @@ return [{
     supabase: CONFIG.SUPABASE_URL.replace(/\/+$/, ''),
     evolution: CONFIG.EVOLUTION_URL.replace(/\/+$/, ''),
     instance,
+    apikey: String(b.apikey ?? ''), // chave da instância, conferida com a do studio
     numero, // o número dela mesma: as respostas caem na conversa "Você"
     msgId,
     tipo,

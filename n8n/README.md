@@ -15,7 +15,8 @@ dela com ela mesma (**Você**, no WhatsApp); é ali também que ela manda pedido
 
 ## Colocar tudo no ar (ordem)
 
-1. **Banco:** aplique `supabase/migrations/20261205000001_rotinas_central.sql` (SQL Editor → *Run*) e grave:
+1. **Banco:** aplique `supabase/migrations/20261205000001_rotinas_central.sql` e `20261205000002_whatsapp.sql`
+   (SQL Editor → *Run*, nessa ordem) e grave:
    ```sql
    insert into config_sistema (chave, valor) values
      ('n8n_url', 'https://SEU-N8N'),            -- sem barra no final
@@ -23,15 +24,43 @@ dela com ela mesma (**Você**, no WhatsApp); é ali também que ela manda pedido
    on conflict (chave) do update set valor = excluded.valor;
    ```
 2. **Credenciais no n8n** (tabela abaixo), com os nomes exatos.
-3. **Webhook de cada instância** na Evolution: `https://SEU-N8N/webhook/bela`, evento `MESSAGES_UPSERT`.
+3. **Instâncias:** quem cria é o painel (etapa 7, edge function `bela-whatsapp`), já com o webhook
+   `…/webhook/bela?t=<webhook_secret>` e os eventos `MESSAGES_UPSERT` e `CONNECTION_UPDATE`. Instância criada na mão:
+   configure esse webhook nela.
 4. **Importe os 4 JSON** e edite o bloco CONFIG de cada um (o `WEBHOOK_SECRET` é sempre o mesmo do banco):
-   - `bela-entrada` → nó *Normalizar*: `EVOLUTION_URL`, `N8N_URL`, `WEBHOOK_SECRET`, `WEBHOOK_TOKEN` (opcional).
+   - `bela-entrada` → nó *Normalizar*: `EVOLUTION_URL`, `N8N_URL`, `WEBHOOK_SECRET`, `WEBHOOK_TOKEN` (= o mesmo
+     `webhook_secret`, ou vazio: as instâncias do painel já chamam com `?t=<webhook_secret>`).
    - `bela-rotinas` → nó *Config*: `EVOLUTION_URL`, `WEBHOOK_SECRET`.
    - `bela-central` → nó *Normalizar central*: `EVOLUTION_URL`, `WEBHOOK_SECRET`.
    - `bela-teste` → nó *Normalizar*: `WEBHOOK_SECRET`.
-5. **Edge function:** `supabase functions deploy bela-testar` (usa as variáveis padrão do Supabase; não precisa de segredo novo).
+5. **Edge functions:**
+   ```bash
+   supabase secrets set EVOLUTION_URL=https://SUA-EVOLUTION EVOLUTION_API_KEY=CHAVE_GLOBAL_DA_EVOLUTION
+   supabase functions deploy bela-whatsapp   # conectar o WhatsApp pelo painel (etapa 7 e Ajustes → WhatsApp)
+   supabase functions deploy bela-testar     # chat "Testar a Bela" (etapa 8)
+   ```
 6. **Ative** os 4 workflows (toggle *Active*).
 7. **Teste** (veja "Testar tudo", no fim).
+
+## Conectar o WhatsApp pelo painel (edge function `bela-whatsapp`)
+
+Na etapa 7 (e em Ajustes → WhatsApp) a profissional escolhe **Neste celular** (código de pareamento de 8 letras,
+colado em WhatsApp → Aparelhos conectados → Conectar com número de telefone) ou **No computador** (QR code).
+A função:
+
+1. cria a instância `bela_<slug>` na Evolution com uma chave própria (guardada em `studio_segredos`, que o painel
+   não lê) e grava o nome em `studios.evolution_instance`;
+2. aplica o webhook `…/webhook/bela?t=<webhook_secret>` com `MESSAGES_UPSERT` e `CONNECTION_UPDATE`;
+3. devolve o código ou o QR; o painel confere a cada 4 s e, quando conecta, grava o número em
+   `studios.telefone_whatsapp` e o status `conectado`.
+
+Depois disso, toda mensagem passa por duas checagens: o `?t=` do webhook e a chave da instância (`apikey` do
+payload da Evolution) igual à guardada para aquele studio, tanto no atendimento quanto na conversa "Você" com a
+Bela. Instância criada na mão, sem chave guardada, continua funcionando (a segunda checagem só vale quando há
+chave). O evento `connection.update` mantém o status do painel em dia (aviso "WhatsApp desconectado" no Início).
+
+> Evolution 2.4.0 (ainda em pré-lançamento) passa a exigir ativação de licença: sem ela, a API responde 503
+> `LICENSE_REQUIRED` e o painel mostra "aguardando ativação". Na 2.3.x isso não existe.
 
 ## `bela-entrada.json`: atendimento das clientes
 
@@ -80,7 +109,7 @@ No nó **Normalizar**, edite o bloco do topo:
 Em cada instância de studio, configure (o painel faz isso quando cria a instância):
 
 - URL: `https://SEU-N8N/webhook/bela` (com `?t=SENHA` se usou o token)
-- Evento: `MESSAGES_UPSERT`
+- Eventos: `MESSAGES_UPSERT` e `CONNECTION_UPDATE`
 - *Webhook by events*: desligado
 
 ### 5. Testar

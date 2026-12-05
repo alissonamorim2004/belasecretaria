@@ -114,7 +114,7 @@ codigo("Normalizar", "normalizar.js", 220, 400)
 liga("Webhook Evolution", "Normalizar")
 
 # ------------------------------------------------------------------ a profissional respondeu pelo celular: pausa
-portao("É mensagem da profissional?", "$json.fromMe === true && !$json.proprio", 440, 160)
+portao("É mensagem da profissional?", "$json.evento === 'mensagem' && $json.fromMe === true && !$json.proprio", 440, 160)
 espera("Espera 3s", 3, 660, 160)
 redis_get("Foi a Bela que mandou?", "bela:sent:{{ " + N + ".msgId }}", "enviada", 880, 160)
 portao("Não foi a Bela?", "!$json.enviada", 1100, 160)
@@ -126,7 +126,7 @@ cadeia("É mensagem da profissional?", "Espera 3s", "Foi a Bela que mandou?", "N
 # ------------------------------------------------------------------ ela falando com a Bela (conversa "Você")
 # Não existe número central: a profissional escreve para ela mesma no WhatsApp do studio e isso vai
 # para o fluxo bela-central. O que a própria Bela escreveu ali (avisos, respostas) não volta.
-portao("É conversa dela com a Bela?", "$json.proprio === true", 440, -300)
+portao("É conversa dela com a Bela?", "$json.evento === 'mensagem' && $json.proprio === true", 440, -300)
 espera("Espera 3s (Você)", 3, 660, -300)
 redis_get("Foi a Bela que escreveu?", "bela:sent:{{ " + N + ".msgId }}", "enviada", 880, -300)
 portao("Foi ela que escreveu?", "!$json.enviada", 1100, -300)
@@ -136,14 +136,21 @@ no("Mandar para a central", "n8n-nodes-base.httpRequest", 4.2, {
         {"name": "x-bela-secret", "value": "={{ " + N + ".segredo }}"}]},
     "sendBody": True, "specifyBody": "json",
     "jsonBody": "={{ JSON.stringify({ instance: " + N + ".instance, numero: " + N + ".telefone, msgId: "
-                + N + ".msgId, tipo: " + N + ".tipo, texto: " + N + ".texto }) }}",
+                + N + ".msgId, tipo: " + N + ".tipo, texto: " + N + ".texto, apikey: " + N + ".apikey }) }}",
     "options": {}}, 1320, -300, onError="continueRegularOutput")
 liga("Normalizar", "É conversa dela com a Bela?")
 cadeia("É conversa dela com a Bela?", "Espera 3s (Você)", "Foi a Bela que escreveu?", "Foi ela que escreveu?",
        "Mandar para a central")
 
+# ------------------------------------------------------------------ WhatsApp conectou / desconectou
+portao("Mudou a conexão?", "$json.evento === 'conexao'", 440, 700)
+rpc("Atualizar status do WhatsApp", "bela_evolution_status",
+    "{ p_instance: $json.instance, p_estado: $json.estado, p_token: $json.apikey }", 660, 700, continua=True)
+liga("Normalizar", "Mudou a conexão?")
+liga("Mudou a conexão?", "Atualizar status do WhatsApp")
+
 # ------------------------------------------------------------------ mensagem da cliente
-portao("É mensagem da cliente?", "$json.fromMe !== true", 440, 400)
+portao("É mensagem da cliente?", "$json.evento === 'mensagem' && $json.fromMe !== true", 440, 400)
 rpc("Buscar config", "bela_config", "{ p_instance: " + N + ".instance }", 660, 400, continua=True, sempre=True)
 codigo("Config pronta", "config_pronta.js", 880, 400)
 redis_get("Está pausada?", "bela:pausa:" + CHAVE, "pausada", 1100, 400)
