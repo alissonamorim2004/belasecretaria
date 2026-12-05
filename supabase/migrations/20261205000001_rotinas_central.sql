@@ -1,6 +1,7 @@
 -- =====================================================================
 -- Bela — rotinas (confirmação, reforço, sinal expirado, resumo, retorno,
--- lista de espera, fechar o dia), número central e "testar a Bela".
+-- lista de espera, fechar o dia), a profissional falando com a Bela pelo
+-- próprio WhatsApp (conversa "Você") e "testar a Bela".
 -- Tudo aqui é chamado só pelo servidor (n8n com a chave secret).
 -- =====================================================================
 
@@ -57,11 +58,13 @@ create or replace function public.bela__item_cliente(
   from public.clientes c where c.id = p_cliente;
 $$;
 
--- Item de aviso para a profissional (vai pelo número central)
+-- Item de aviso para a profissional: sai pela instância do próprio studio para o número
+-- dela (cai na conversa dela com ela mesma, "Você"). Não existe número central.
 create or replace function public.bela__item_pro(s public.studios, p_tipo text, p_dados jsonb)
 returns jsonb language sql stable set search_path = public as $$
-  select case when s.telefone_whatsapp is null then null else jsonb_build_object(
-    'canal', 'profissional', 'tipo', p_tipo, 'studio_id', s.id, 'numero', s.telefone_whatsapp,
+  select case when s.telefone_whatsapp is null or s.evolution_instance is null then null else jsonb_build_object(
+    'canal', 'profissional', 'tipo', p_tipo, 'studio_id', s.id, 'instance', s.evolution_instance,
+    'numero', s.telefone_whatsapp,
     'nome', public.bela__primeiro_nome(s.nome_profissional), 'estilo', public.bela__estilo(s),
     'dados', coalesce(p_dados, '{}'::jsonb)) end;
 $$;
@@ -334,22 +337,9 @@ begin
 end $$;
 
 -- ---------------------------------------------------------------------
--- Número central: a profissional conversa com a Bela
+-- A profissional conversa com a Bela (pela conversa "Você" do WhatsApp dela;
+-- o n8n acha o studio pela instância, com bela_config)
 -- ---------------------------------------------------------------------
-
--- Acha o studio pelo número de quem mandou (com e sem o 9) e devolve a config
-create or replace function public.bela_central_studio(p_telefone text)
-returns jsonb language plpgsql stable security definer set search_path = public as $$
-declare v_id uuid;
-begin
-  if not public.bela__eh_servidor() then raise exception 'sem_permissao' using errcode = '42501'; end if;
-  select id into v_id from public.studios
-  where public.bela__tel(telefone_whatsapp) = any(public.bela__tel_variantes(p_telefone))
-    and status <> 'cancelado'
-  order by created_at limit 1;
-  if v_id is null then return null; end if;
-  return public.bela__config_json(v_id);
-end $$;
 
 -- Agenda de um período (para "o que eu tenho amanhã / essa semana?")
 create or replace function public.bela_central_agenda(p_studio uuid, p_de date, p_ate date default null)
@@ -485,7 +475,6 @@ begin
     'public.bela_rotina_vaga(uuid, timestamptz)',
     'public.bela_envio_registrar(jsonb, boolean, text, text)',
     'public.bela_cliente_contexto(uuid, text)',
-    'public.bela_central_studio(text)',
     'public.bela_central_agenda(uuid, date, date)',
     'public.bela_central_cancelar(uuid, uuid, text)',
     'public.bela_central_remarcar(uuid, uuid, timestamptz)',

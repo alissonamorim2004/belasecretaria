@@ -42,7 +42,7 @@ f.cadeia("Espaçar", "Enviar", "Lembrar que a Bela mandou", "Registrar envio")
 f.liga("Registrar envio", "Uma por vez")
 
 f.nota("## Bela · rotinas\nRoda a cada 10 min para todos os studios. Horários no fuso de cada studio:\n"
-       "- 7h–9h resumo do dia para a profissional (pelo número central)\n"
+       "- 7h–9h resumo do dia para a profissional (pelo WhatsApp do studio, na conversa \"Você\" dela)\n"
        "- 8h–20h mensagens para clientes, até 30 por studio por dia\n"
        "- 9h–11h reforço · 10h–19h retorno de manutenção · 18h–20h confirmação de véspera\n"
        "- sinal vencido libera o horário · 21h fecha o dia\n\n"

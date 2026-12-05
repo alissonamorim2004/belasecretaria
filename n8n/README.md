@@ -4,8 +4,14 @@
 | --- | --- | --- |
 | `bela-entrada.json` | atende as clientes no WhatsApp de cada studio | webhook `/webhook/bela` (instâncias dos studios) |
 | `bela-rotinas.json` | confirmação de véspera, reforço, sinal vencido, resumo das 7h, retorno de manutenção, lista de espera, fechar o dia | a cada 10 min + webhook `/webhook/bela-vaga-liberada` (do banco) |
-| `bela-central.json` | a profissional conversa com a Bela pelo número central (agenda, marcar, cancelar, bloquear, pausar) | webhook `/webhook/bela-central` (instância `bela_central`) |
+| `bela-central.json` | a profissional conversa com a Bela na conversa **Você** do próprio WhatsApp (agenda, marcar, cancelar, bloquear, pausar) | webhook `/webhook/bela-central` (encaminhado pelo `bela-entrada`) |
 | `bela-teste.json` | o "Testar a Bela" do painel (nada é gravado) | webhook `/webhook/bela-teste` (edge function `bela-testar`) |
+
+**Não existe número central.** Uma Evolution só, uma instância por studio (criada quando a profissional conecta o
+WhatsApp no painel; o nome fica em `studios.evolution_instance`). Todas as instâncias mandam `MESSAGES_UPSERT`
+para `/webhook/bela`, e cada mensagem é separada pela instância. Tudo o que a Bela manda, para clientes ou para
+a profissional, sai pela instância do próprio studio. Para falar com a profissional, a Bela escreve na conversa
+dela com ela mesma (**Você**, no WhatsApp); é ali também que ela manda pedidos para a Bela.
 
 ## Colocar tudo no ar (ordem)
 
@@ -17,13 +23,11 @@
    on conflict (chave) do update set valor = excluded.valor;
    ```
 2. **Credenciais no n8n** (tabela abaixo), com os nomes exatos.
-3. **Instância central:** crie na Evolution a instância `bela_central` com o chip da Bela e conecte.
-   Webhook dela: `https://SEU-N8N/webhook/bela-central`, evento `MESSAGES_UPSERT`.
-4. **Importe os 4 JSON** e edite o bloco CONFIG de cada um:
-   - `bela-entrada` → nó *Normalizar*: `EVOLUTION_URL`, **`CENTRAL_NUMERO` (obrigatório: sem ele o fluxo para com erro,
-     de propósito, para não entrar em loop com os avisos)**, `WEBHOOK_TOKEN`.
+3. **Webhook de cada instância** na Evolution: `https://SEU-N8N/webhook/bela`, evento `MESSAGES_UPSERT`.
+4. **Importe os 4 JSON** e edite o bloco CONFIG de cada um (o `WEBHOOK_SECRET` é sempre o mesmo do banco):
+   - `bela-entrada` → nó *Normalizar*: `EVOLUTION_URL`, `N8N_URL`, `WEBHOOK_SECRET`, `WEBHOOK_TOKEN` (opcional).
    - `bela-rotinas` → nó *Config*: `EVOLUTION_URL`, `WEBHOOK_SECRET`.
-   - `bela-central` → nó *Normalizar central*: `EVOLUTION_URL`, `WEBHOOK_TOKEN` (opcional).
+   - `bela-central` → nó *Normalizar central*: `EVOLUTION_URL`, `WEBHOOK_SECRET`.
    - `bela-teste` → nó *Normalizar*: `WEBHOOK_SECRET`.
 5. **Edge function:** `supabase functions deploy bela-testar` (usa as variáveis padrão do Supabase; não precisa de segredo novo).
 6. **Ative** os 4 workflows (toggle *Active*).
@@ -35,12 +39,13 @@ Um fluxo só para todos os studios. Cada mensagem que chega na Evolution vem par
 pela instância (`bela_config`), lê a config do Supabase na hora e responde como a Bela.
 
 ```
-Webhook → Normalizar ─┬─ mensagem da profissional (fromMe) → pausa a Bela 12 h naquela conversa
+Webhook → Normalizar ─┬─ ela escreveu para ela mesma (conversa "Você") → encaminha para o bela-central
+                      ├─ ela respondeu uma cliente pelo celular (fromMe) → pausa a Bela 12 h naquela conversa
                       └─ mensagem da cliente → config do studio → pausada? → áudio vira texto
                          → espera 8 s juntando mensagens seguidas → contexto da cliente
                          → (foto + sinal pendente: lê o comprovante, salva e marca o sinal como pago)
                          → agente (OpenAI + memória Redis + ferramentas no Supabase)
-                         → balões e fotos para a cliente + avisos para a profissional pelo bela_central
+                         → balões e fotos para a cliente + avisos para a profissional (na conversa "Você" dela)
 ```
 
 ### 1. Credenciais (crie com estes nomes antes de importar: o n8n liga sozinho)
@@ -64,15 +69,15 @@ Abra o n8n → novo workflow → cole o conteúdo de `bela-entrada.json` no canv
 No nó **Normalizar**, edite o bloco do topo:
 
 - `EVOLUTION_URL`: endereço da sua Evolution, sem barra no final.
-- `CENTRAL_NUMERO` (**obrigatório**): número do `bela_central` (só dígitos, com 55). Mensagens dele não são atendidas.
-  Vazio = o fluxo para com erro em toda mensagem (melhor parado do que a Bela respondendo os próprios avisos).
+- `N8N_URL`: endereço do n8n, sem barra (para onde vai a conversa "Você" da profissional: `/webhook/bela-central`).
+- `WEBHOOK_SECRET`: o mesmo de `config_sistema.webhook_secret`; protege o `/webhook/bela-central`.
 - `WEBHOOK_TOKEN` (recomendado): uma senha qualquer. A URL do webhook na Evolution passa a ser `…/webhook/bela?t=SENHA`.
 - `SO_ESTES_NUMEROS`: para testar sem responder clientes de verdade, ponha seu número aqui (ex.: `['5569999990000']`).
   Vazio = a Bela responde todo mundo.
 
 ### 4. Webhook na Evolution
 
-Em cada instância de studio (`bela_<slug>`), configure:
+Em cada instância de studio, configure (o painel faz isso quando cria a instância):
 
 - URL: `https://SEU-N8N/webhook/bela` (com `?t=SENHA` se usou o token)
 - Evento: `MESSAGES_UPSERT`
@@ -92,8 +97,10 @@ Em cada instância de studio (`bela_<slug>`), configure:
 
 ### Regras que outros fluxos precisam seguir
 
-- **Toda mensagem enviada pela instância de um studio** (as rotinas e o `avisar_cliente` da central já fazem) precisa gravar no Redis `SET bela:sent:<key.id da resposta da Evolution> 1 EX 600`. Sem isso, a Bela
+- **Toda mensagem enviada pela instância de um studio** (os 3 fluxos já fazem) precisa gravar no Redis `SET bela:sent:<key.id da resposta da Evolution> 1 EX 600`. Sem isso, a Bela
   acha que foi a profissional que respondeu e fica 12 h calada com aquela cliente.
+- **Toda mensagem para a profissional** termina com o caractere invisível `\u2063`. A entrada ignora o que tem essa
+  marca na conversa "Você"; sem ela (e sem o `bela:sent`), a Bela leria os próprios avisos como pedidos e entraria em loop.
 - A Bela nunca dispara mensagem em massa. Este fluxo só responde quem escreveu.
 
 ### Chaves no Redis
@@ -104,8 +111,7 @@ Em cada instância de studio (`bela_<slug>`), configure:
 | `bela:sent:<id>` | mensagem que a própria Bela mandou | 10 min |
 | `bela:buf:` / `bela:last:<instância>:<telefone>` | junta mensagens seguidas | até processar / 2 min |
 | `bela:mem:<instância>:<telefone>` | memória da conversa (últimas 20 mensagens) | 30 dias |
-| `bela:central:<studio>` | memória da conversa da profissional com a central | 7 dias |
-| `bela:central:desconhecido:<telefone>` | já respondeu um número que não é de studio | 30 dias |
+| `bela:central:<studio>` | memória da conversa da profissional com a Bela | 7 dias |
 | `bela:mem:teste:<studio>:<sessão>` | chat "Testar a Bela" | 1 hora |
 
 Para tirar a pausa de uma conversa na mão: `DEL bela:pausa:<instância>:<telefone>`.
@@ -117,7 +123,7 @@ devolver**: se duas execuções se cruzarem, nenhuma mensagem sai duas vezes. Ho
 
 | Quando | O quê | Para quem |
 | --- | --- | --- |
-| 7h–9h | resumo do dia (só se tiver horário) | profissional, pelo central |
+| 7h–9h | resumo do dia (só se tiver horário) | profissional, na conversa "Você" |
 | 9h–11h | reforço: horário de hoje depois do meio-dia, sem resposta à confirmação | cliente |
 | 10h–19h | retorno de manutenção (plano Completa): 2 horários livres, uma vez por ciclo | cliente |
 | 18h–20h | confirmação de véspera (quem marcou nas últimas 12 h não recebe) | cliente |
@@ -133,8 +139,9 @@ fila (até 2 tentativas por dia).
 
 ## `bela-central.json`: a profissional fala com a Bela
 
-A profissional manda mensagem (texto ou áudio) para o número central, do WhatsApp cadastrado no studio
-(`studios.telefone_whatsapp`; aceita com e sem o 9). A Bela:
+A profissional manda mensagem (texto ou áudio) para ela mesma, na conversa **Você** do WhatsApp conectado no
+studio. A entrada reconhece (o número da conversa é o dono da instância, com ou sem o 9) e encaminha para cá com
+`x-bela-secret`. O studio vem da instância (`bela_config`). A Bela:
 
 - mostra a agenda ("o que eu tenho amanhã?") e os horários livres;
 - marca, remarca e cancela (cancelar, bloquear e pausar só depois do "sim" dela);
@@ -143,8 +150,10 @@ A profissional manda mensagem (texto ou áudio) para o número central, do Whats
 - pausa ou liga a Bela: `#pausar` e `#voltar` funcionam direto, sem passar pela IA;
 - avisa UMA cliente quando a profissional pede (pelo WhatsApp do studio, gravando `bela:sent`).
 
-Número que não é de nenhum studio recebe uma resposta educada, uma vez por mês, e mais nada. Este número nunca
-prospecta. Memória: `bela:central:<studio>` (7 dias).
+As respostas voltam na mesma conversa, pela instância do studio. Memória: `bela:central:<studio>` (7 dias).
+
+Atenção: o WhatsApp não toca notificação para mensagem na conversa "Você". Os avisos e o resumo chegam, mas em
+silêncio; vale fixar essa conversa no topo.
 
 ## `bela-teste.json` + edge function `bela-testar`
 
@@ -156,8 +165,8 @@ chat como "A Bela marcaria o horário (no teste nada é gravado)". Memória: 1 h
 ## Testar tudo
 
 1. **Entrada:** `SO_ESTES_NUMEROS = ['SEU_NUMERO']`, mande "oi, quero marcar" para o WhatsApp do studio de teste.
-2. **Central:** do celular cadastrado no studio, mande "o que eu tenho amanhã?" para o número central; depois `#pausar`
-   e `#voltar`. De outro número, mande "oi": deve vir a resposta educada (só uma vez).
+2. **Central:** no celular conectado ao studio, abra a conversa com você mesma ("Você") e mande "o que eu tenho
+   amanhã?"; depois `#pausar` e `#voltar`. A resposta da Bela aparece ali e não pode gerar outra resposta.
 3. **Rotinas** (num studio de teste, com o seu número como cliente):
    ```sql
    -- confirmação: um horário amanhã, criado "ontem"; rode o fluxo entre 18h e 20h (ou clique em Execute workflow)

@@ -99,9 +99,11 @@ function paraProfissional(i) {
 // Escreve
 const prontos = [];
 for (const i of itens) {
-  const texto = (i.canal === 'cliente' ? paraCliente(i) : paraProfissional(i)).trim();
+  let texto = (i.canal === 'cliente' ? paraCliente(i) : paraProfissional(i)).trim();
   if (!texto) continue;
-  const instancia = i.canal === 'cliente' ? i.instance : cfg.central;
+  // Para a profissional: marca invisível, para a entrada não ler como pedido dela na conversa "Você"
+  if (i.canal !== 'cliente') texto += '\u2063';
+  const instancia = i.instance;
   if (!instancia) continue;
   prontos.push({
     item: i,

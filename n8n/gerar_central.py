@@ -1,36 +1,24 @@
-"""Gera n8n/bela-central.json: a profissional conversa com a Bela pelo número central.
+"""Gera n8n/bela-central.json: a profissional conversa com a Bela pelo próprio WhatsApp.
 
     python n8n/gerar_central.py
 
+Não existe número central. Ela escreve na conversa "Você" (ela com ela mesma) do WhatsApp conectado
+no studio; o fluxo bela-entrada reconhece essa conversa e encaminha para /webhook/bela-central.
 Ela pergunta a agenda, marca, remarca, cancela, bloqueia horário, marca presença/falta,
-vê a lista de espera e pausa a Bela. O studio vem do número de quem mandou, nunca do modelo.
+vê a lista de espera e pausa a Bela. O studio vem da instância, nunca do modelo.
 """
 from lib import CRED_EVOLUTION, CRED_OPENAI, Fluxo, fa
 
 N = "$('Normalizar central').first().json"
 f = Fluxo("Bela · central", N + ".supabase")
 EVO = "={{ " + N + ".evolution }}"
+SENT = "bela:sent:{{ $json.key?.id ?? 'falhou' }}"
 
 f.webhook("Webhook central", "bela-central", 0, 400)
 f.codigo("Normalizar central", "central_normalizar.js", 220, 400)
-f.rpc("Buscar studio", "bela_central_studio", "{ p_telefone: " + N + ".telefone }", 440, 400,
+f.rpc("Buscar studio", "bela_config", "{ p_instance: " + N + ".instance }", 440, 400,
       continua=True, sempre=True)
 f.cadeia("Webhook central", "Normalizar central", "Buscar studio")
-
-# ------------------------------------------------------------------ número que não é de nenhum studio
-f.portao("Número desconhecido?", "!$json.studio?.id", 660, 160)
-f.redis_get("Já respondi esse número?", "bela:central:desconhecido:{{ " + N + ".telefone }}", "respondido", 880, 160)
-f.codigo("Resposta para desconhecido", "// Uma resposta educada, uma vez por mês, e nada mais (este número não prospecta)\n"
-         "if ($json.respondido) return [];\n"
-         "const n = " + N + ";\n"
-         "return [{ json: { url: `${n.evolution}/message/sendText/${n.central}`, body: { number: n.numero, delay: 1200, "
-         "text: 'Oi! Aqui é a Bela 💅 Este número é só para as profissionais que usam a Bela falarem com a secretária "
-         "delas. Se você quer marcar um horário, fale direto no WhatsApp do seu studio.' } } }];", 1100, 160)
-f.enviar("Responder desconhecido", 1320, 160)
-f.redis_set("Marcar como respondido", "bela:central:desconhecido:{{ " + N + ".telefone }}", "1", 2592000, 1540, 160)
-f.liga("Buscar studio", "Número desconhecido?")
-f.cadeia("Número desconhecido?", "Já respondi esse número?", "Resposta para desconhecido",
-         "Responder desconhecido", "Marcar como respondido")
 
 # ------------------------------------------------------------------ atalhos #pausar / #voltar
 ATALHO = "(() => { const t = String(" + N + ".texto ?? '').trim().toLowerCase(); " \
@@ -44,17 +32,18 @@ f.codigo("Resposta do atalho", "const n = " + N + ";\n"
          "  ? '⏸️ Pausei a Bela. Ela não responde nenhuma cliente até você mandar #voltar.'\n"
          "  : '▶️ Voltei! A Bela está respondendo as clientes de novo.')\n"
          "  : 'Não consegui mudar agora 😕 Tenta de novo ou use o painel.';\n"
-         "return [{ json: { url: `${n.evolution}/message/sendText/${n.central}`, body: { number: n.numero, text: texto } } }];",
+         "return [{ json: { url: `${n.evolution}/message/sendText/${n.instance}`, body: { number: n.numero, text: texto + '\\u2063' } } }];",
          1320, 300)
 f.enviar("Responder atalho", 1540, 300)
+f.redis_set("Lembrar atalho", SENT, "1", 600, 1760, 300, continua=True)
 f.liga("Buscar studio", "É studio?")
 f.liga("É studio?", "É atalho?")
-f.cadeia("É atalho?", "Pausar ou voltar", "Resposta do atalho", "Responder atalho")
+f.cadeia("É atalho?", "Pausar ou voltar", "Resposta do atalho", "Responder atalho", "Lembrar atalho")
 
 # ------------------------------------------------------------------ conversa (texto ou áudio)
 f.portao("É conversa?", ATALHO + " === null", 880, 520)
 f.portao("É áudio?", N + ".tipo === 'audio'", 1100, 460)
-f.http("Baixar áudio", EVO + "/chat/getBase64FromMediaMessage/{{ " + N + ".central }}",
+f.http("Baixar áudio", EVO + "/chat/getBase64FromMediaMessage/{{ " + N + ".instance }}",
        "{ message: { key: { id: " + N + ".msgId } }, convertToMp4: false }", 1320, 460,
        cred=CRED_EVOLUTION, continua=True)
 f.no("Arquivo do áudio", "n8n-nodes-base.convertToFile", 1.1,
@@ -155,20 +144,22 @@ f.codigo("Preparar respostas", "central_responder.js", 2640, 560)
 f.portao("Para a profissional?", "$json.canal === 'profissional'", 2860, 460)
 f.portao("Para a cliente?", "$json.canal === 'cliente'", 2860, 660)
 f.enviar("Responder profissional", 3080, 460, lote_ms=1000)
+f.redis_set("Lembrar resposta", SENT, "1", 600, 3300, 460, continua=True)
 f.enviar("Avisar cliente", 3080, 660)
-f.redis_set("Lembrar que a Bela mandou", "bela:sent:{{ $json.key?.id ?? 'falhou' }}", "1", 600, 3300, 660,
+f.redis_set("Lembrar que a Bela mandou", SENT, "1", 600, 3300, 660,
             continua=True)
 f.liga("Bela central", "Preparar respostas")
 f.liga("Preparar respostas", "Para a profissional?")
 f.liga("Preparar respostas", "Para a cliente?")
-f.liga("Para a profissional?", "Responder profissional")
+f.cadeia("Para a profissional?", "Responder profissional", "Lembrar resposta")
 f.cadeia("Para a cliente?", "Avisar cliente", "Lembrar que a Bela mandou")
 
-f.nota("## Bela · central\nWebhook da instância **bela_central** na Evolution → `/webhook/bela-central`.\n"
-       "Só conversa com quem tem o número cadastrado como WhatsApp de um studio. Outros números recebem "
-       "uma resposta educada, uma vez por mês.\n\n**Antes de ativar:** edite o CONFIG no nó *Normalizar central*.",
-       -40, 620, 520, 220, 6)
-f.nota("### Ações\nO studio vem do número de quem mandou. As funções do banco conferem se cada horário é daquele studio. "
+f.nota("## Bela · central\nNão tem número central: a profissional escreve na conversa **Você** (ela com ela mesma) "
+       "do WhatsApp conectado no studio. O *bela-entrada* reconhece essa conversa e manda para cá "
+       "(`/webhook/bela-central`, com `x-bela-secret`). As respostas voltam pela instância do studio, na mesma conversa.\n\n"
+       "**Antes de ativar:** edite o CONFIG no nó *Normalizar central*.",
+       -40, 620, 560, 240, 6)
+f.nota("### Ações\nO studio vem da instância do WhatsApp dela. As funções do banco conferem se cada horário é daquele studio. "
        "Cancelar, bloquear e pausar: a Bela confirma antes.", 2180, 1040, 1900, 120, 3)
 
 f.salvar("bela-central.json")

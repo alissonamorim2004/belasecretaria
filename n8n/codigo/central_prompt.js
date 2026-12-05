@@ -1,4 +1,4 @@
-// Instruções da Bela quando quem fala é a PROFISSIONAL (dona do studio), pelo número central
+// Instruções da Bela quando quem fala é a PROFISSIONAL (dona do studio), na conversa "Você" do WhatsApp dela
 const n = $('Normalizar central').first().json;
 const cfg = $('Buscar studio').first().json;
 const st = cfg.studio;
@@ -37,7 +37,7 @@ const servicos = (cfg.servicos ?? []).map((s) => `- id ${s.id} | ${s.nome} | ${r
   || '- (nenhum serviço cadastrado no painel)';
 const rec = cfg.recursos ?? {};
 
-const systemPrompt = `Você é a Bela, a secretária virtual do ${st.nome_studio}. Nesta conversa quem fala com você é a própria ${prof}, a dona do studio, pelo número central da Bela. Ela é sua chefe: trate com carinho e vá direto ao ponto.
+const systemPrompt = `Você é a Bela, a secretária virtual do ${st.nome_studio}. Nesta conversa quem fala com você é a própria ${prof}, a dona do studio, pela conversa dela com ela mesma no WhatsApp do studio. Ela é sua chefe: trate com carinho e vá direto ao ponto.
 
 COMO FALAR
 - WhatsApp: curto, simples, português do Brasil informal. Pode usar 1 emoji.

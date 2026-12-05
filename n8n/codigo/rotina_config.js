@@ -2,16 +2,15 @@
 const CONFIG = {
   SUPABASE_URL: 'https://paoaebcxucoqbfhrytip.supabase.co',
   EVOLUTION_URL: 'https://SUA-EVOLUTION.exemplo.com', // sem barra no final
-  CENTRAL_INSTANCE: 'bela_central', // avisos para a profissional saem por aqui
   WEBHOOK_SECRET: '',               // o MESMO valor de config_sistema.webhook_secret no Supabase
 };
 // ===============================================================
+// Cada mensagem sai pela instância do próprio studio (a da profissional também: vai para a conversa dela com ela mesma).
 // Duas entradas chegam aqui: o relógio (a cada 10 min) e o aviso de vaga liberada que o banco manda.
 
 const base = {
   supabase: CONFIG.SUPABASE_URL.replace(/\/+$/, ''),
   evolution: CONFIG.EVOLUTION_URL.replace(/\/+$/, ''),
-  central: CONFIG.CENTRAL_INSTANCE,
 };
 if (/SUA-EVOLUTION/.test(base.evolution)) throw new Error('Preencha EVOLUTION_URL no nó Config.');
 

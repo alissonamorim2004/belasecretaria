@@ -20,7 +20,8 @@ return [{
   json: {
     supabase: CONFIG.SUPABASE_URL.replace(/\/+$/, ''),
     evolution: '',
-    central: '',
+    dono: '',
+    proprio: false,
     studio_id: studio,
     instance: 'teste',
     jid: '',

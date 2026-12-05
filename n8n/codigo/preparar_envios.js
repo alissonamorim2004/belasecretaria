@@ -45,8 +45,10 @@ for (const url of fotos.slice(0, 4)) {
     { number: n.numero, mediatype: 'image', mimetype: 'image/jpeg', media: url, fileName: 'trabalho.jpg', delay: 600 });
 }
 
-// 3. Avisos para a profissional, pelo número central da Bela
-const destino = String(cfg.studio.telefone_whatsapp ?? '').replace(/\D/g, '');
+// 3. Avisos para a profissional: pelo WhatsApp do próprio studio, na conversa dela com ela mesma ("Você").
+//    O número é o dono da instância (vem da Evolution); o cadastrado no studio é a reserva.
+const destino = String(n.dono || cfg.studio.telefone_whatsapp || '').replace(/\D/g, '');
+const MARCA = '\u2063'; // invisível: impede que a entrada leia o aviso como pedido dela
 const nomeCli = passos.find((p) => p.res?.agendamento?.cliente?.nome)?.res.agendamento.cliente.nome || n.pushName || 'Cliente';
 const quem = `${nomeCli} · ${telBonito(n.telefone)}`;
 const avisos = [];
@@ -91,8 +93,8 @@ if (!texto) {
 
 if (destino) {
   for (const t of avisos) {
-    itens.push({ json: { canal: 'profissional', url: `${n.evolution}/message/sendText/${n.central}`,
-      body: { number: destino, text: t, delay: 500 } } });
+    itens.push({ json: { canal: 'profissional', url: `${n.evolution}/message/sendText/${n.instance}`,
+      body: { number: destino, text: t + MARCA, delay: 500 } } });
   }
 }
 
