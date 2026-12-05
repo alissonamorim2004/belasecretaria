@@ -82,6 +82,15 @@ for (const l of ctx.lista_espera ?? []) {
     ? `- OFERTA DE VAGA PENDENTE: ${l.servico} em ${l.oferta}. Se ela responder sobre isso, use responder_oferta_vaga.`
     : `- Na lista de espera: ${l.servico}, ${dataBr(l.dia)}, turno ${l.turno}.`);
 }
+const enviadas = ctx.mensagens_bela ?? [];
+if (enviadas.length) {
+  const NOME_TIPO = { confirmacao: 'confirmação de presença', reforco: 'lembrete do dia', retorno: 'convite para a manutenção',
+    lista_espera: 'oferta de vaga da lista de espera', sinal_expirado: 'aviso de horário liberado' };
+  linhasCliente.push('- Mensagens que você (Bela) mandou para ela por conta própria nos últimos dias (ela pode estar respondendo a isto):');
+  for (const e of enviadas) {
+    linhasCliente.push(`  - ${e.quando}, ${NOME_TIPO[e.tipo] ?? e.tipo}: "${String(e.texto ?? '').replace(/\s+/g, ' ').slice(0, 300)}"`);
+  }
+}
 if (!n.telefone) linhasCliente.push('- Não consegui ler o número desta cliente: não agende; use chamar_profissional.');
 
 // Regras do studio
@@ -141,8 +150,9 @@ COMO AGIR
 9. Se pedirem fotos de trabalhos, use enviar_fotos (as fotos vão logo depois da sua mensagem).
 10. Use chamar_profissional e diga que a ${prof} vai responder em breve quando for: dúvida de saúde (alergia, gestante, irritação, infecção), reclamação, pedido de desconto ou preço especial, cliente irritada, ou algo que você não sabe responder.
 11. ${rec.lista_espera ? 'Se não houver horário no dia que a cliente quer, ofereça a lista de espera (entrar_lista_espera).' : 'Não existe lista de espera neste studio: não ofereça.'}
-12. Assuntos fora do studio: responda com gentileza em uma frase e volte ao atendimento.
-13. Textos entre [SISTEMA: ...] são avisos do sistema para você, não da cliente. [áudio] é a transcrição de um áudio dela. [foto] é uma foto que ela mandou e que você não consegue ver.`;
+12. Se ela estiver respondendo a um convite de manutenção com um dos horários oferecidos, confira com ver_horarios e, se ainda estiver livre, agende depois do "sim".
+13. Assuntos fora do studio: responda com gentileza em uma frase e volte ao atendimento.
+14. Textos entre [SISTEMA: ...] são avisos do sistema para você, não da cliente. [áudio] é a transcrição de um áudio dela. [foto] é uma foto que ela mandou e que você não consegue ver.`;
 
 let userMessage = junta.mensagem || '[foto]';
 if (nota) userMessage += `\n\n${nota}`;

@@ -3,12 +3,18 @@ const CONFIG = {
   SUPABASE_URL: 'https://paoaebcxucoqbfhrytip.supabase.co',
   EVOLUTION_URL: 'https://SUA-EVOLUTION.exemplo.com', // sem barra no final
   CENTRAL_INSTANCE: 'bela_central', // instância do número central da Bela (não é atendida aqui)
-  CENTRAL_NUMERO: '',               // número do bela_central, só dígitos: 55 + DDD + número
+  CENTRAL_NUMERO: '',               // OBRIGATÓRIO: número do bela_central, só dígitos (55 + DDD + número)
   WEBHOOK_TOKEN: '',                // se preencher, a URL do webhook na Evolution precisa ter ?t=ESTE_TOKEN
   SO_ESTES_NUMEROS: [],             // para testar: a Bela só responde estes números (vazio = responde todo mundo)
   MAX_IDADE_SEG: 300,               // ignora mensagens mais velhas que isso (reenvio após queda)
 };
 // ===============================================================
+
+// Sem o número central a Bela responderia os avisos que ela mesma manda para a profissional (loop).
+if (!/^\d{12,13}$/.test(String(CONFIG.CENTRAL_NUMERO))) {
+  throw new Error('Preencha CENTRAL_NUMERO no nó Normalizar (só dígitos: 55 + DDD + número do bela_central).');
+}
+const semNove = (t) => (String(t).length === 13 ? String(t).slice(0, 4) + String(t).slice(5) : String(t));
 
 const req = $json;
 const b = req.body ?? req;
@@ -29,7 +35,7 @@ if (!jid || /@g\.us$|@broadcast$|@newsletter$/.test(jid)) return [];
 // Número da cliente. Contas novas do WhatsApp vêm como @lid; o número real vem em remoteJidAlt/senderPn.
 const doJid = (j) => (String(j ?? '').endsWith('@s.whatsapp.net') ? String(j).split('@')[0].split(':')[0] : '');
 const telefone = doJid(jid) || doJid(d.key.remoteJidAlt) || doJid(d.key.senderPn) || doJid(d.remoteJidAlt) || '';
-if (CONFIG.CENTRAL_NUMERO && telefone === CONFIG.CENTRAL_NUMERO) return [];
+if (telefone && semNove(telefone) === semNove(CONFIG.CENTRAL_NUMERO)) return [];
 if (CONFIG.SO_ESTES_NUMEROS.length && !d.key.fromMe && !CONFIG.SO_ESTES_NUMEROS.includes(telefone)) return [];
 
 const ts = Number(d.messageTimestamp?.low ?? d.messageTimestamp ?? 0);
