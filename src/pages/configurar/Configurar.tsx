@@ -63,14 +63,14 @@ export default function Configurar() {
         </div>
       </div>
 
-      <div key={etapa} className="surgir">
+      <div key={`titulo-${etapa}`} className="surgir">
         <p className="rotulo-sobre text-rose-400">Etapa {etapa} de {total}</p>
         <h1 className="mt-2 font-serif text-[2.5rem] leading-[1.02] tracking-[-0.02em]">{titulo}</h1>
         <p className="mb-7 mt-2 text-suave">{sub}</p>
       </div>
 
       {erro && <div className="mb-4"><Aviso tipo="erro">{erro}</Aviso></div>}
-      <C key={etapa} aoConcluir={() => ir(etapa + 1)} rotuloBotao={etapa === total ? 'Concluir' : 'Continuar'} />
+      <C key={`etapa-${etapa}`} aoConcluir={() => ir(etapa + 1)} rotuloBotao={etapa === total ? 'Concluir' : 'Continuar'} />
     </div>
   )
 }
