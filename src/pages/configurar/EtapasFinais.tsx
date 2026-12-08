@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
+import { Link } from 'react-router-dom'
 import { IconeSeta } from '../../components/icones'
 import { Aviso, Botao, cx, Spinner } from '../../components/ui'
 import { rpc, supabase } from '../../lib/supabase'
@@ -292,11 +293,13 @@ function ChatTeste({ nomeStudio }: { nomeStudio: string }) {
 }
 
 /** Etapa 8. Testar a Bela (chat de teste) e ativar. */
-export function EtapaTestar({ aoConcluir }: EtapaProps) {
+export function EtapaTestar({ aoConcluir, edicao }: EtapaProps) {
   const { studio, recarregar } = useStudioPronto()
   const [ativando, setAtivando] = useState(false)
   const [erro, setErro] = useState<string | null>(null)
   const ativa = studio.status !== 'configurando'
+  // Sem WhatsApp a Bela não tem por onde atender, e o teste começaria a contar à toa
+  const conectado = studio.evolution_status === 'conectado'
 
   async function ativar() {
     setAtivando(true)
@@ -323,7 +326,14 @@ export function EtapaTestar({ aoConcluir }: EtapaProps) {
       ) : (
         <>
           {erro && <Aviso tipo="erro">{erro}</Aviso>}
-          <Botao onClick={ativar} carregando={ativando} className="w-full">Ativar a Bela</Botao>
+          {!conectado && (
+            <Aviso>Conecte seu WhatsApp para me ativar: é por ele que eu respondo suas clientes.{' '}
+              {edicao
+                ? <Link to="/configuracoes/whatsapp" className="font-semibold underline">Conectar agora</Link>
+                : <>Volte uma etapa (seta no topo) para conectar.</>}
+            </Aviso>
+          )}
+          <Botao onClick={ativar} carregando={ativando} disabled={!conectado} className="w-full">Ativar a Bela</Botao>
           <Botao variante="fantasma" onClick={aoConcluir} className="w-full">Ativar depois</Botao>
         </>
       )}
