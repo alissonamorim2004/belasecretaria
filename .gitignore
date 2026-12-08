@@ -6,3 +6,4 @@ dev-dist
 *.log
 supabase/.temp
 supabase/.branches
+__pycache__
