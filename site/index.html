@@ -2,430 +2,434 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Bela · secretária dos studios</title>
-<meta name="description" content="A Bela responde suas clientes no WhatsApp, agenda, confirma e chama cada uma no dia da manutenção. Feita em Vilhena.">
-<meta property="og:title" content="Bela · a secretária dos studios de Vilhena">
-<meta property="og:description" content="O anúncio traz a cliente. A Bela faz ela voltar.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Bela · agente de IA para profissionais de beleza</title>
+<meta name="description" content="A Bela atende suas clientes no seu WhatsApp, faz o orçamento pela foto e chama cada uma de volta no dia certo da manutenção. R$ 97/mês, primeiro mês por R$ 48,50, sem fidelidade.">
+<meta property="og:title" content="Bela · o anúncio traz, a Bela faz voltar">
+<meta property="og:description" content="Agente de IA para manicures, nail designers, lash designers e designers de sobrancelha. Primeiro mês por R$ 48,50.">
 <meta property="og:image" content="img/bela-capa.webp">
+<meta property="og:type" content="website">
+<meta name="theme-color" content="#5e0b22">
 <link rel="icon" type="image/svg+xml" href="img/icon.svg">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Gloock&family=Schibsted+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
-/* VOICE: calorosa e direta, como uma profissional falando com outra
-   IDEA: a conversa de WhatsApp que traz a cliente de volta, dentro de um studio vinho e porcelana
-   PICTURE: a Bela 3D no studio, com a conversa acontecendo ao vivo ao lado dela
-   COLOUR and TYPE: vinho de batom dominante, porcelana, pêssego de destaque; Gloock + Schibsted Grotesk
-   LAYOUT: faixas largas alternando vinho e porcelana, uma única ação (falar no WhatsApp) repetida */
-:root{color-scheme:light dark;
---bg:light-dark(#f4ede6,#1a0a0e);--papel:light-dark(#fffaf5,#2a1218);--ink:light-dark(#1f1214,#f6e9e3);--suave:light-dark(#8a7470,#c4a9a3);
---linha:light-dark(#e8dbd0,#3d2128);--vinho:#5e0b22;--pessego:#f5ad92;--creme:#fbeee8;--verde:#3d8c69}
-:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+/* Bela · página de vendas. Mobile primeiro: os estilos base são do celular; @media (min-width) amplia para o computador.
+   Vinho de batom + porcelana + pêssego; Gloock nos títulos, Schibsted Grotesk no texto. Uma ação só: assinar. */
+:root{color-scheme:light;
+--bg:#f4ede6;--papel:#fffaf5;--ink:#1f1214;--suave:#7a6460;--linha:#e8dbd0;
+--vinho:#5e0b22;--vinho2:#84193a;--pessego:#f5ad92;--creme:#fbeee8;--verde:#3d8c69}
 *{box-sizing:border-box;min-width:0}
+html{scroll-behavior:smooth}
 body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 "Schibsted Grotesk",system-ui,sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased}
-h1,h2,h3{font-family:Gloock,Georgia,serif;font-weight:400;line-height:1.05;text-wrap:balance;margin:0}
-h2{font-size:clamp(32px,5vw,52px);letter-spacing:-.02em}
+h1,h2,h3{font-family:Gloock,Georgia,serif;font-weight:400;line-height:1.06;text-wrap:balance;margin:0}
+h2{font-size:clamp(31px,6vw,52px);letter-spacing:-.02em}
 p{margin:0}a{color:inherit}
-.band{padding:clamp(56px,8vw,112px) max(5vw,18px)}.wrap{max-width:1180px;margin:0 auto}
+.band{padding:64px 20px}.wrap{max-width:1140px;margin:0 auto}
+.olho{display:inline-block;font-size:13px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--vinho);margin-bottom:14px}
+.sub{color:var(--suave);font-size:clamp(17px,2.2vw,20px);max-width:640px;margin-top:16px}
 .esmalte{color:var(--creme);background:radial-gradient(120% 90% at 85% 0%,#8c1a3c 0,transparent 55%),radial-gradient(90% 80% at 0 100%,#3f0616 0,transparent 60%),linear-gradient(160deg,#6e0f2a,#4a0819)}
-.papel{background:var(--papel);border-radius:26px;box-shadow:inset 0 1px 0 light-dark(#fff,#3a1a21),0 18px 40px -30px rgb(94 11 34/.5)}
-.cta{display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:58px;padding:0 28px;border-radius:999px;font-weight:700;font-size:18px;text-decoration:none;
-  background:linear-gradient(180deg,#fbeee8,#f5c9b8);color:#5e0b22;box-shadow:inset 0 1px 0 #fff,0 14px 30px -14px rgb(0 0 0/.55);transition:transform .2s}
-.cta:active{transform:scale(.98)}.cta svg{width:22px;height:22px;flex:none}
-.cta.vinho{background:linear-gradient(180deg,#84193a,#5e0b22);color:#fff4ef;box-shadow:inset 0 1px 0 rgb(255 255 255/.22),0 14px 28px -14px rgb(94 11 34/.8)}
-.sub{color:var(--suave);font-size:clamp(17px,2vw,20px);max-width:620px;margin-top:16px}
+.esmalte .olho{color:var(--pessego)}.esmalte .sub{color:rgb(251 238 232/.82)}
+.papel{background:var(--papel);border-radius:24px;box-shadow:inset 0 1px 0 #fff,0 18px 40px -30px rgb(94 11 34/.5)}
+.cta{display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:58px;padding:0 28px;border:0;border-radius:999px;cursor:pointer;
+  font:700 18px "Schibsted Grotesk",sans-serif;text-decoration:none;text-align:center;
+  background:linear-gradient(180deg,#fbeee8,#f5c9b8);color:var(--vinho);box-shadow:inset 0 1px 0 #fff,0 14px 30px -14px rgb(0 0 0/.55);transition:transform .2s}
+.cta:active{transform:scale(.98)}.cta:focus-visible{outline:3px solid var(--pessego);outline-offset:3px}
+.cta.vinho{background:linear-gradient(180deg,var(--vinho2),var(--vinho));color:#fff4ef;box-shadow:inset 0 1px 0 rgb(255 255 255/.22),0 14px 28px -14px rgb(94 11 34/.8)}
+.cta svg{width:20px;height:20px;flex:none}
+.aviso-ck{display:block;font-size:14px;margin-top:10px;opacity:.75}
 .revela{opacity:0;transform:translateY(22px);transition:opacity .7s cubic-bezier(.2,.8,.2,1),transform .7s cubic-bezier(.2,.8,.2,1)}.revela.on{opacity:1;transform:none}
-@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}.revela{opacity:1;transform:none}}
+.ilustra{font-size:13px;color:var(--suave);margin-top:14px}
+@media(min-width:821px){.band{padding:104px max(5vw,24px)}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}.revela{opacity:1;transform:none}html{scroll-behavior:auto}}
 </style>
 </head>
 <body>
 
-<!-- TOPO + HERÓI -->
+<!-- 1. HERÓI -->
 <style>
 .hero{position:relative;overflow:hidden;padding-bottom:0}
-.topo{display:flex;align-items:center;justify-content:space-between;gap:16px;max-width:1180px;margin:0 auto 40px}
-.marca{display:flex;align-items:center;gap:12px;font-family:Gloock,serif;font-size:28px}
-.marca i{width:42px;height:42px;border-radius:15px;background:var(--creme);color:var(--vinho);display:grid;place-items:center;font-style:normal;font-size:26px}
-.marca small{font:500 14px "Schibsted Grotesk",sans-serif;opacity:.7}
-.topo a{font-weight:600;font-size:15px;text-decoration:none;border:1px solid rgb(251 238 232/.35);padding:10px 18px;border-radius:999px}
-.hgrid{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:20px;max-width:1180px;margin:0 auto;align-items:end}
-.htxt{padding-bottom:clamp(48px,7vw,96px)}
-.hero h1{font-size:clamp(42px,6.2vw,78px);letter-spacing:-.03em}
-.hero h1 em{font-style:normal;color:var(--pessego);white-space:nowrap}
-.hero .sub{color:rgb(251 238 232/.82)}
-.hacoes{display:flex;flex-wrap:wrap;gap:14px;align-items:center;margin-top:32px}
-.hacoes .sec{color:var(--creme);font-weight:600;text-decoration:underline;text-underline-offset:5px;text-decoration-color:rgb(245 173 146/.6)}
-.selos{display:flex;flex-wrap:wrap;gap:8px 18px;margin-top:26px;font-size:14px;color:rgb(251 238 232/.7)}
+.topo{display:flex;align-items:center;justify-content:space-between;gap:16px;max-width:1140px;margin:0 auto 34px}
+.marca{display:flex;align-items:center;gap:11px;font-family:Gloock,serif;font-size:26px}
+.marca i{width:40px;height:40px;border-radius:14px;background:var(--creme);color:var(--vinho);display:grid;place-items:center;font-style:normal;font-size:24px}
+.topo a{font-weight:600;font-size:14px;text-decoration:none;border:1px solid rgb(251 238 232/.35);padding:9px 16px;border-radius:999px;white-space:nowrap}
+.hgrid{display:grid;gap:8px;max-width:1140px;margin:0 auto}
+.hero h1{font-size:clamp(44px,11vw,80px);letter-spacing:-.03em}
+.hero h1 em{font-style:normal;color:var(--pessego)}
+.hacoes{margin-top:28px;display:grid;gap:4px;justify-items:start}
+.hacoes .cta{width:100%}
+.hacoes small{font-size:15px;color:rgb(251 238 232/.78)}
+.selos{display:flex;flex-wrap:wrap;gap:8px 18px;margin-top:22px;font-size:14px;color:rgb(251 238 232/.75)}
 .selos span::before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--pessego);margin-right:8px;vertical-align:2px}
-.hfig{position:relative;align-self:stretch;min-height:600px}
-.hfig::before{content:"";position:absolute;left:52%;bottom:-16%;width:min(104%,640px);aspect-ratio:1;transform:translateX(-50%);border-radius:50%;
+.hfig{position:relative;min-height:470px;margin:20px -20px 0}
+.hfig::before{content:"";position:absolute;left:58%;bottom:-18%;width:min(110%,620px);aspect-ratio:1;transform:translateX(-50%);border-radius:50%;
   background:radial-gradient(circle at 38% 30%,#fbd9c9 0,#f5ad92 48%,#de8a70 100%);box-shadow:0 0 0 18px rgb(245 173 146/.12),0 0 120px 30px rgb(245 173 146/.25)}
-.hfig img{position:absolute;left:50%;bottom:0;height:100%;width:auto;max-width:none;transform:translateX(-46%);filter:drop-shadow(0 12px 18px rgb(30 4 12/.28))}
-.conversa{position:absolute;left:-30px;bottom:22px;width:min(285px,60%);z-index:2;display:grid;gap:9px;font-size:15px;line-height:1.35}
-.bal{padding:11px 15px;border-radius:20px;max-width:92%;opacity:0;transform:translateY(10px) scale(.96);transition:all .45s cubic-bezier(.2,.8,.2,1)}
+.hfig img{position:absolute;left:50%;bottom:0;height:96%;width:auto;max-width:none;transform:translateX(-22%);filter:drop-shadow(0 12px 18px rgb(30 4 12/.28))}
+.conversa{position:absolute;left:20px;bottom:26px;width:min(250px,64%);z-index:2;display:grid;gap:8px;font-size:14px;line-height:1.35}
+.bal{padding:10px 14px;border-radius:19px;max-width:94%;opacity:0;transform:translateY(10px) scale(.96);transition:all .45s cubic-bezier(.2,.8,.2,1)}
 .bal.on{opacity:1;transform:none}
-.bal.ela{background:rgb(255 255 255/.16);border:1px solid rgb(255 255 255/.22);backdrop-filter:blur(8px);border-bottom-left-radius:6px;color:#fff}
-.bal.bela{justify-self:end;background:var(--creme);color:var(--vinho);border-bottom-right-radius:6px;box-shadow:0 14px 30px -14px rgb(0 0 0/.6)}
 .bal small{display:block;font-size:11px;opacity:.6;text-align:right;margin-top:3px}
-.digitando{justify-self:end;background:var(--creme);border-radius:16px;padding:10px 14px;display:none;gap:4px}
-.digitando.on{display:flex}.digitando b{width:7px;height:7px;border-radius:50%;background:var(--vinho);opacity:.4;animation:pula 1s infinite}
-.digitando b:nth-child(2){animation-delay:.15s}.digitando b:nth-child(3){animation-delay:.3s}
-@keyframes pula{50%{transform:translateY(-4px);opacity:1}}
+.conversa .bal.ela{background:rgb(58 6 22/.78);border:1px solid rgb(255 255 255/.18);backdrop-filter:blur(8px);border-bottom-left-radius:6px;color:#fff}
+.conversa .bal.bela{justify-self:end;background:var(--creme);color:var(--vinho);border-bottom-right-radius:6px;box-shadow:0 14px 30px -14px rgb(0 0 0/.6)}
+.conversa .ilustra{color:rgb(251 238 232/.6);margin:0;font-size:12px}
 .hero .entra{animation:entra .8s cubic-bezier(.2,.8,.2,1) both}
 @keyframes entra{from{opacity:0;transform:translateY(18px)}}
-@media(max-width:820px){.hgrid{grid-template-columns:1fr}.htxt{padding-bottom:8px}.hfig{min-height:480px;margin:12px calc(-1*max(5vw,18px)) 0}
- .hfig img{height:96%;transform:translateX(-40%)}
- .conversa{left:max(5vw,18px);bottom:28px;width:min(250px,62%);font-size:14px}
- .conversa .bal:nth-of-type(n+4){display:none}
- .hfig img{transform:translateX(-30%)}.topo a{display:none}}
+@media(min-width:821px){
+  .topo{margin-bottom:44px}.marca{font-size:28px}
+  .hgrid{grid-template-columns:minmax(0,1.08fr) minmax(0,1fr);gap:24px;align-items:end}
+  .htxt{padding-bottom:96px}.hacoes .cta{width:auto}
+  .hfig{min-height:620px;margin:0}.hfig img{height:100%;transform:translateX(-44%)}
+  .conversa{left:-24px;bottom:30px;width:min(280px,60%);font-size:15px}
+}
 </style>
 <header class="band hero esmalte">
-  <nav class="topo"><span class="marca"><i>B</i><span>Bela <small>· Vilhena</small></span></span><a href="#oferta">Vagas de fundadora</a></nav>
+  <nav class="topo" aria-label="Topo"><span class="marca"><i>B</i>Bela</span><a href="#oferta">Ver preço</a></nav>
   <div class="hgrid">
     <div class="htxt">
-      <h1 class="entra">Uma cliente sua pode valer <em>R$ 1.800</em> por ano.</h1>
-      <p class="sub entra" style="animation-delay:.12s">E ela vai embora sem você perceber: passa o dia da manutenção, ninguém lembra, outra profissional responde primeiro. A Bela responde seu WhatsApp, agenda, confirma e chama cada cliente no dia certo.</p>
+      <span class="olho entra">Agente de IA para profissionais de beleza</span>
+      <h1 class="entra">O anúncio traz. A Bela faz <em>voltar.</em></h1>
+      <p class="sub entra" style="animation-delay:.12s">Para manicures, nail designers, lash designers e designers de sobrancelha. A Bela atende suas clientes no seu WhatsApp, faz o orçamento pela foto e chama cada uma de volta no dia certo da manutenção.</p>
       <div class="hacoes entra" style="animation-delay:.24s">
-        <a class="cta wpp" href="#"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm5.3 14.2c-.2.6-1.3 1.2-1.8 1.2-.5.1-1 .2-3.3-.7-2.8-1.1-4.6-4-4.7-4.2-.1-.2-1.1-1.5-1.1-2.9s.7-2.1 1-2.4c.3-.3.6-.3.8-.3h.6c.2 0 .4 0 .6.5l.9 2.1c.1.2.1.4 0 .6l-.4.6-.4.5c-.1.1-.3.3-.1.6.2.3.8 1.3 1.7 2.1 1.2 1 2.1 1.4 2.4 1.5.3.2.5.1.6 0l.9-1.1c.2-.3.4-.2.7-.1l2 1c.3.1.5.2.5.3.1.2.1.7-.1 1.3z"/></svg>Quero ver a Bela no meu WhatsApp</a>
-        <a class="sec" href="#conta">Fazer a conta com meus preços</a>
+        <button type="button" class="cta comprar">Quero a Bela por R$ 48,50</button>
+        <small>no primeiro mês · depois R$ 97/mês · sem fidelidade</small>
       </div>
-      <div class="selos entra" style="animation-delay:.36s"><span>No seu número</span><span>Feita em Vilhena</span><span>Sem fidelidade</span></div>
+      <div class="selos entra" style="animation-delay:.36s"><span>No seu número</span><span>Pronta em ~15 minutos</span><span>Brasil todo</span></div>
     </div>
     <div class="hfig">
-      <img src="img/bela-recorte.webp" alt="A Bela, secretária virtual, mostrando uma conversa no celular" fetchpriority="high">
-      <div class="conversa" aria-label="Conversa de exemplo">
-        <div class="bal ela">Oi! Tem horário pra manutenção do gel sexta? 🥺<small>21:47</small></div>
-        <div class="digitando"><b></b><b></b><b></b></div>
-        <div class="bal bela">Tenho às 14h ou às 16h30, amor 💕 Qual fica melhor?<small>Bela · 21:47</small></div>
-        <div class="bal ela">16h30!</div>
-        <div class="bal bela">Marcado ✨ Te lembro na véspera.<small>Bela · 21:48</small></div>
+      <img src="img/bela-recorte.webp" alt="A Bela, agente de IA, mostrando uma conversa no celular" fetchpriority="high">
+      <div class="conversa" id="conversaHero" aria-label="Conversa ilustrativa">
+        <div class="bal bela">Oi, Júlia! Hoje faz 18 dias do seu gel 💅 Tenho quinta às 10h ou às 15h30. Reservo pra você?<small>Bela · 10:02</small></div>
+        <div class="bal ela">Nossa, nem lembrava! 10h 🙏<small>10:05</small></div>
+        <div class="bal bela">Reservado ✨ Te lembro na véspera.<small>Bela · 10:05</small></div>
+        <p class="ilustra">Conversa ilustrativa</p>
       </div>
     </div>
   </div>
 </header>
 
-<!-- A DOR -->
+<!-- 2. A DOR -->
 <style>
-.dores{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;margin-top:44px}
-.dor{padding:30px 28px}.dor b{display:block;font-family:Gloock,serif;font-weight:400;font-size:44px;color:var(--vinho);line-height:1}
-:root[data-theme=dark] .dor b{color:var(--pessego)}
-@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .dor b{color:var(--pessego)}}
-.dor h3{font-size:25px;margin-top:16px}.dor p{color:var(--suave);margin-top:8px;font-size:16px}
-@media(max-width:820px){.dores{grid-template-columns:1fr}}
+.dores{display:grid;gap:14px;margin-top:36px}
+.dor{padding:26px 24px}.dor b{display:block;font-family:Gloock,serif;font-weight:400;font-size:40px;color:var(--vinho);line-height:1}
+.dor h3{font-size:24px;margin-top:14px}.dor p{color:var(--suave);margin-top:8px;font-size:16px}
+.parado{margin-top:28px;padding:22px 24px;border-left:4px solid var(--vinho);background:rgb(94 11 34/.05);border-radius:0 18px 18px 0;font-size:18px}
+.parado b{color:var(--vinho)}
+@media(min-width:821px){.dores{grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;margin-top:44px}.dor{padding:30px 28px}}
 </style>
 <section class="band"><div class="wrap">
-  <h2 class="revela">Ela não sumiu porque não gostou.<br>Sumiu porque esqueceu.</h2>
-  <p class="sub revela">Com a mão na cliente, não dá pra responder o WhatsApp. E cada mensagem que espera é uma chance de ela marcar com outra.</p>
+  <span class="olho revela">O problema</span>
+  <h2 class="revela">Ela não sumiu porque não gostou. Sumiu porque ninguém lembrou.</h2>
+  <p class="sub revela">Com a mão na cliente, não dá pra ficar no celular. E a manutenção tem data: quando ela passa, a cliente adia, esquece e marca com quem chamou primeiro.</p>
   <div class="dores">
-    <article class="dor papel revela"><b>21:47</b><h3>"Tem horário sexta?"</h3><p>Você viu de manhã. Ela já tinha marcado com quem respondeu primeiro.</p></article>
-    <article class="dor papel revela"><b>Dia 18</b><h3>A manutenção venceu</h3><p>Ninguém lembrou. Ela adiou, esqueceu e não voltou mais.</p></article>
-    <article class="dor papel revela"><b>14:00</b><h3>Horário vazio</h3><p>Ela esqueceu e não avisou. A cadeira ficou parada.</p></article>
+    <article class="dor papel revela"><b>Dia 18</b><h3>O gel venceu</h3><p>Ninguém chamou. Ela deixou pra depois e o horário dela nunca foi marcado.</p></article>
+    <article class="dor papel revela"><b>21:47</b><h3>"Quanto fica essa?"</h3><p>Ela mandou a foto à noite. Você viu de manhã, e ela já tinha fechado com outra.</p></article>
+    <article class="dor papel revela"><b>14:00</b><h3>Horário vazio</h3><p>Uma cliente desmarcou em cima da hora e a cadeira ficou parada.</p></article>
   </div>
+  <p class="parado revela">Cada manutenção que não acontece é <b>dinheiro parado na sua agenda</b>: um horário que não volta mais.</p>
 </div></section>
 
-<!-- CALCULADORA -->
+<!-- 3. A CONTA -->
 <style>
-.calc{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:22px;margin-top:40px;align-items:stretch}
-.ctrl{padding:32px;display:grid;gap:26px}
-.ctrl label{display:grid;gap:10px;font-weight:600}
-.ctrl output{white-space:nowrap;font-family:Gloock,serif;font-weight:400;font-size:30px;color:var(--vinho)}
-:root[data-theme=dark] .ctrl output{color:var(--pessego)}
-.ctrl .lin{display:flex;justify-content:space-between;align-items:baseline;gap:12px}
-input[type=range]{width:100%;height:44px;accent-color:#6e0f2a;cursor:pointer}
-.res{border-radius:26px;padding:36px;display:flex;flex-direction:column;justify-content:center}
-.res .grande{font-family:Gloock,serif;font-size:clamp(56px,9vw,104px);line-height:.9;letter-spacing:-.04em;margin:12px 0 6px;white-space:nowrap}
-.res p{color:rgb(251 238 232/.82)}.res .linha{height:1px;background:rgb(251 238 232/.2);margin:24px 0}
-.res strong{color:var(--pessego)}
-@media(max-width:820px){.calc{grid-template-columns:1fr}}
+.contas{display:grid;gap:14px;margin-top:36px}
+.conta{padding:26px 24px;display:grid;gap:6px}
+.conta .serv{font-weight:700;font-size:15px;text-transform:uppercase;letter-spacing:.06em;color:var(--suave)}
+.conta .mult{font-size:18px}
+.conta .tot{font-family:Gloock,serif;font-size:clamp(46px,10vw,64px);line-height:1;letter-spacing:-.03em;color:var(--vinho);white-space:nowrap;margin-top:4px}
+.conta .pa{color:var(--suave);font-size:15px}
+.paga{margin-top:22px;border-radius:24px;padding:26px 24px;display:grid;gap:8px}
+.paga strong{color:var(--pessego);white-space:nowrap}
+.paga .big{font-family:Gloock,serif;font-size:clamp(26px,5vw,36px);line-height:1.15}
+@media(min-width:821px){.contas{grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;margin-top:44px}.conta{padding:32px 30px}.paga{padding:32px 36px}}
 </style>
 <section class="band" id="conta" style="padding-top:0"><div class="wrap">
-  <h2 class="revela">Faça a conta com os seus números.</h2>
-  <p class="sub revela">Mexa nos valores. É o dinheiro que cada cliente fiel deixa no seu studio em um ano.</p>
-  <div class="calc revela">
-    <div class="ctrl papel">
-      <label><span class="lin">Preço da sua manutenção <output id="o1">R$ 120</output></span><input id="r1" type="range" min="40" max="300" step="5" value="120"></label>
-      <label><span class="lin">Ela volta a cada <output id="o2">21 dias</output></span><input id="r2" type="range" min="14" max="45" step="1" value="21"></label>
-      <label><span class="lin">Clientes que somem por mês <output id="o3">3</output></span><input id="r3" type="range" min="1" max="15" step="1" value="3"></label>
-    </div>
-    <div class="res esmalte">
-      <span>Cada cliente que volta o ano todo vale</span>
-      <div class="grande" id="vAno">R$ 2.040</div>
-      <p><span id="vVis">17 visitas</span> por ano.</p>
-      <div class="linha"></div>
-      <p>Se <span id="vSome">3 clientes</span> deixam de voltar todo mês, são <strong id="vMes">R$ 1.080</strong> em manutenções a menos já no mês seguinte.</p>
-      <p style="margin-top:14px">A Bela custa R$ 97 por mês: <strong id="vPaga">uma manutenção recuperada</strong> já paga.</p>
-    </div>
+  <span class="olho revela">A conta</span>
+  <h2 class="revela">Quanto vale uma cliente que volta no dia certo.</h2>
+  <p class="sub revela">Uma cliente fiel não é um atendimento. É um ano inteiro de manutenções.</p>
+  <div class="contas">
+    <article class="conta papel revela"><span class="serv">Gel</span><span class="mult">R$ 120 × 15 manutenções</span><span class="tot">R$ 1.800</span><span class="pa">por cliente, por ano</span></article>
+    <article class="conta papel revela"><span class="serv">Lash</span><span class="mult">R$ 95 × 15 manutenções</span><span class="tot">R$ 1.425</span><span class="pa">por cliente, por ano</span></article>
+    <article class="conta papel revela"><span class="serv">Henna</span><span class="mult">R$ 40 × 24 manutenções</span><span class="tot">R$ 960</span><span class="pa">por cliente, por ano</span></article>
+  </div>
+  <div class="paga esmalte revela">
+    <span class="big">A Bela custa <strong>R$ 97 por mês</strong>.</span>
+    <p>Uma manutenção de gel que volta no dia certo já cobre o mês. Os valores acima são exemplos: faça a conta com os seus preços.</p>
   </div>
 </div></section>
 
-<!-- COMO FUNCIONA: O RETORNO -->
+<!-- 4. COMO FUNCIONA: OS 3 PILARES -->
 <style>
-.fluxo{display:grid;grid-template-columns:minmax(0,1fr) minmax(280px,380px);gap:48px;margin-top:44px;align-items:start}
-.passos{list-style:none;margin:0;padding:0;display:grid}
-.passos li{position:relative;padding:0 0 34px 54px}
-.passos li::before{content:"";position:absolute;left:12px;top:8px;width:18px;height:18px;border-radius:50%;background:var(--c);box-shadow:0 0 0 6px color-mix(in srgb,var(--c) 22%,transparent)}
-.passos li::after{content:"";position:absolute;left:20px;top:34px;bottom:2px;width:2px;background:var(--linha)}
-.passos li:last-child::after{display:none}
-.passos h3{font-size:28px}.passos p{color:var(--suave);margin-top:6px}
-.cel{border-radius:46px;padding:12px;background:#1f1214;box-shadow:0 40px 70px -40px rgb(31 18 20/.8)}
-.tela{border-radius:36px;background:#efe7df;overflow:hidden;color:#1f1214}
-.tela .tp{background:#6e0f2a;color:#fbeee8;display:flex;align-items:center;gap:12px;padding:22px 18px 14px;font-weight:600;font-size:15px}
-.tela .tp img{width:38px;height:38px;border-radius:50%}
-.tela .tp small{display:block;font-weight:400;font-size:12px;opacity:.7}
-.tela .cp{padding:16px 14px 22px;display:grid;gap:8px;font-size:14px;line-height:1.35;min-height:430px;align-content:start}
-.tela .bal.ela{background:#fff;color:#1f1214;border:0;box-shadow:0 6px 14px -10px rgb(0 0 0/.4)}
-.tela .bal.bela{background:#6e0f2a;color:#fbeee8}
-.dia{justify-self:center;font-size:11px;font-weight:700;background:rgb(255 255 255/.75);color:#8a7470;padding:4px 10px;border-radius:99px}
-@media(max-width:820px){.fluxo{grid-template-columns:1fr}.cel{max-width:360px;margin:0 auto}}
+.pilares{display:grid;gap:18px;margin-top:36px}
+.pilar{padding:26px 22px;display:grid;gap:14px;align-content:start}
+.pilar .num{width:46px;height:46px;border-radius:15px;display:grid;place-items:center;background:var(--vinho);color:var(--creme);font-family:Gloock,serif;font-size:24px}
+.pilar h3{font-size:27px}.pilar>p{color:var(--suave);font-size:16px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chips span{background:var(--creme);color:var(--vinho);border:1px solid #f1d6ca;border-radius:999px;padding:6px 12px;font-size:14px;font-weight:600;white-space:nowrap}
+.chips span b{font-weight:700}
+.zap{background:#efe7df;border-radius:20px;padding:14px 12px;display:grid;gap:7px;font-size:14px;line-height:1.35;margin-top:4px}
+.zap .bal{opacity:1;transform:none;max-width:90%}
+.zap .bal.ela{background:#fff;color:var(--ink);border-bottom-left-radius:6px;box-shadow:0 6px 14px -10px rgb(0 0 0/.4)}
+.zap .bal.bela{justify-self:end;background:#6e0f2a;color:#fbeee8;border-bottom-right-radius:6px}
+.zap .foto{width:120px;height:120px;border-radius:14px;background:linear-gradient(135deg,#f6c7c1,#d98c9a 55%,#b25b72);display:grid;place-items:center;color:#fff;font-size:34px;margin-bottom:4px}
+.pilar .nota{font-size:14px;color:var(--suave)}
+@media(min-width:821px){.pilares{grid-template-columns:repeat(3,minmax(0,1fr));margin-top:44px}.pilar{padding:30px 26px}}
 </style>
-<section class="band" style="background:light-dark(#efe4da,#22100f)"><div class="wrap">
-  <h2 class="revela">Dia 18. Sem você precisar lembrar.</h2>
-  <p class="sub revela">O retorno de manutenção é onde está o dinheiro. A Bela cuida dele do começo ao fim.</p>
-  <div class="fluxo">
-    <ol class="passos">
-      <li class="revela" style="--c:#d2bdab"><h3>Dia 0</h3><p>Você faz o atendimento. A Bela anota quando é a próxima manutenção daquele serviço.</p></li>
-      <li class="revela" style="--c:#6e0f2a"><h3>Dia 18</h3><p>Ela chama a cliente sozinha, com dois horários livres da sua agenda.</p></li>
-      <li class="revela" style="--c:#8a67c2"><h3>A cliente escolhe</h3><p>Marca, manda o sinal no Pix e a Bela confere o comprovante.</p></li>
-      <li class="revela" style="--c:#3d8c69"><h3>Na véspera</h3><p>A Bela confirma. Você só vê o horário aparecer na agenda e o aviso no seu WhatsApp.</p></li>
-    </ol>
-    <div class="cel revela"><div class="tela">
-      <div class="tp"><img src="img/bela-avatar.webp" alt="" width="38" height="38"><span>Studio da Ana<small>online</small></span></div>
-      <div class="cp" id="demo">
-        <span class="dia">Hoje</span>
-        <div class="bal bela">Oi, Júlia! Já faz 18 dias do seu gel 💅 Tenho quinta às 10h ou às 15h30. Quer que eu reserve?<small>10:02</small></div>
-        <div class="bal ela">Nossa, nem lembrava! 10h<small>10:05</small></div>
-        <div class="bal bela">Reservado ✨ Pra garantir, o sinal é R$ 30 no Pix.<small>10:05</small></div>
-        <div class="bal ela">📎 comprovante.jpg<small>10:09</small></div>
-        <div class="bal bela">Recebi! Quinta, 10h, garantido. Te lembro na véspera 💕<small>10:09</small></div>
+<section class="band" style="background:#efe4da"><div class="wrap">
+  <span class="olho revela">Como funciona</span>
+  <h2 class="revela">Três trabalhos que a Bela faz por você, todo dia.</h2>
+  <p class="sub revela">Ela atende no seu WhatsApp, com os seus serviços, os seus preços e a sua agenda. Você continua atendendo.</p>
+  <div class="pilares">
+    <article class="pilar papel revela">
+      <span class="num">1</span>
+      <h3>Retorno automático no dia certo</h3>
+      <p>Você define o prazo de manutenção de cada serviço. No dia, a Bela chama a cliente sozinha, já com horários livres da sua agenda.</p>
+      <div class="chips" aria-label="Exemplos de prazo"><span>Gel · <b>dia 18</b></span><span>Lash · <b>dia 21</b></span><span>Henna · <b>dia 15</b></span><span>Micro/brow · <b>dia 30</b></span></div>
+      <div class="zap" aria-label="Conversa ilustrativa">
+        <div class="bal bela">Oi, Carol! Já faz 21 dias do seu lash 💕 Tenho sábado às 9h ou às 11h. Qual prefere?</div>
+        <div class="bal ela">9h!</div>
       </div>
-    </div></div>
+    </article>
+    <article class="pilar papel revela">
+      <span class="num">2</span>
+      <h3>Orçamento por foto em segundos</h3>
+      <p>A cliente manda a foto da referência. A Bela responde com o serviço, o preço, a duração, os horários livres e o sinal via Pix.</p>
+      <div class="zap" aria-label="Conversa ilustrativa">
+        <div class="bal ela"><div class="foto" aria-hidden="true">💅</div>Quanto fica essa?</div>
+        <div class="bal bela">Essa é alongamento em gel com decoração: R$ 150, cerca de 2h30. Tenho terça às 9h ou quarta às 14h. O sinal é R$ 30 no Pix 💕</div>
+      </div>
+    </article>
+    <article class="pilar papel revela">
+      <span class="num">3</span>
+      <h3>Horário vago vira venda</h3>
+      <p>Uma cliente desmarcou? A Bela oferece o horário para quem está na sua lista de espera, antes de ele ficar parado.</p>
+      <div class="zap" aria-label="Conversa ilustrativa">
+        <div class="bal bela">Oi, Bia! Abriu um horário amanhã às 15h pra sua sobrancelha com henna. Quer ficar com ele?</div>
+        <div class="bal ela">Quero!! 😍</div>
+      </div>
+    </article>
   </div>
-  <p style="font-size:13px;color:var(--suave);margin-top:18px">Conversa ilustrativa.</p>
+  <p class="ilustra revela">Conversas ilustrativas. Os serviços, preços e prazos são os que você cadastrar.</p>
 </div></section>
 
-<!-- O QUE ELA FAZ -->
+<!-- 5. O QUE VOCÊ RECEBE + PARA QUEM É -->
 <style>
-.faz{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;margin-top:44px}
-.faz article{padding:28px}.faz .ic{width:52px;height:52px;border-radius:17px;display:grid;place-items:center;background:color-mix(in srgb,var(--c) 18%,transparent);color:var(--c)}
-.faz svg{width:26px;height:26px}.faz h3{font-size:25px;margin-top:18px}.faz p{color:var(--suave);margin-top:6px;font-size:16px}
-.faz .forte{outline:2px solid var(--pessego)}
-@media(max-width:960px){.faz{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:600px){.faz{grid-template-columns:1fr}}
+.recebe{display:grid;gap:12px;margin-top:32px;list-style:none;padding:0}
+.recebe li{display:flex;gap:14px;font-size:17px;align-items:flex-start}
+.recebe li b{display:block}
+.recebe li span span{color:var(--suave);font-size:16px}
+.ok::before,.recebe li::before{content:"";flex:none;width:26px;height:26px;margin-top:2px;border-radius:50%;background:var(--pessego) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='m6 12.5 4 4 8-9' fill='none' stroke='%235e0b22' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/16px no-repeat}
+.quem{display:grid;gap:16px;margin-top:56px}
+.quem article{padding:28px 24px}
+.quem h3{font-size:26px;margin-bottom:16px}
+.quem ul{list-style:none;padding:0;margin:0;display:grid;gap:12px}
+.quem li{display:flex;gap:12px;font-size:16px}
+.quem .ok::before{width:22px;height:22px;background-size:14px}
+.quem .nao li::before{content:"×";flex:none;width:22px;height:22px;border-radius:50%;background:#ead9d0;color:var(--vinho);display:grid;place-items:center;font-weight:700;font-size:15px;line-height:1}
+.quem .nao{background:transparent;border:1.5px dashed #d9c3b6;box-shadow:none}
+.telas{display:none}
+@media(min-width:821px){
+  .rgrid{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr);gap:56px;align-items:center}
+  .telas{display:block;position:relative;height:540px}
+  .telas .cel{position:absolute;width:240px;padding:9px;border-radius:38px;background:#1f1214;box-shadow:0 40px 70px -40px rgb(31 18 20/.8)}
+  .telas img{display:block;width:100%;height:auto;border-radius:30px}
+  .telas .a{left:4%;top:40px;transform:rotate(-6deg)}.telas .b{right:4%;top:0;transform:rotate(4deg)}
+  .quem{grid-template-columns:1fr 1fr;gap:18px}.quem article{padding:34px 32px}
+}
 </style>
 <section class="band"><div class="wrap">
-  <h2 class="revela">Uma secretária, no seu número.</h2>
-  <div class="faz" id="faz"></div>
+  <div class="rgrid">
+    <div>
+      <span class="olho revela">O que você recebe</span>
+      <h2 class="revela">Uma secretária no seu número. Você no controle.</h2>
+      <ul class="recebe">
+        <li class="revela"><span><b>A Bela no seu WhatsApp de sempre</b><span>Responde na hora, de dia ou às 23h, no seu jeito de falar.</span></span></li>
+        <li class="revela"><span><b>Retorno de manutenção automático</b><span>Cada cliente chamada no dia certo, uma por vez.</span></span></li>
+        <li class="revela"><span><b>Orçamento por foto, agenda e confirmação</b><span>Oferece só horários livres e confirma com a cliente na véspera.</span></span></li>
+        <li class="revela"><span><b>Sinal via Pix</b><span>Pede o sinal, lê o comprovante e garante o horário.</span></span></li>
+        <li class="revela"><span><b>Lista de espera</b><span>O horário que abre vai para quem estava esperando.</span></span></li>
+        <li class="revela"><span><b>Painel no celular</b><span>Agenda, clientes e ajustes num app que abre pela tela inicial, sem baixar nada.</span></span></li>
+        <li class="revela"><span><b>Você responde, ela para</b><span>Se você entrar na conversa pelo seu celular, a Bela sai dela na hora. E cada horário marcado chega como aviso no seu WhatsApp, com o resumo do dia às 7h.</span></span></li>
+      </ul>
+    </div>
+    <div class="telas revela" aria-label="Telas do painel da Bela com dados de exemplo">
+      <div class="cel a"><img src="img/painel-agenda.webp" alt="Agenda da Bela" width="520" height="1126" loading="lazy"></div>
+      <div class="cel b"><img src="img/painel-inicio.webp" alt="Tela inicial do painel da Bela" width="520" height="1126" loading="lazy"></div>
+    </div>
+  </div>
+
+  <div class="quem">
+    <article class="papel revela">
+      <h3>É para você se…</h3>
+      <ul>
+        <li class="ok">Você é manicure, nail designer, lash designer ou designer de sobrancelha, em qualquer cidade do Brasil.</li>
+        <li class="ok">Atende com hora marcada e tem serviços com manutenção.</li>
+        <li class="ok">Perde mensagem enquanto está atendendo.</li>
+        <li class="ok">Quer que a cliente volte sem você ter que lembrar de cada uma.</li>
+      </ul>
+    </article>
+    <article class="papel nao revela">
+      <h3>Não é para você se…</h3>
+      <ul>
+        <li>Quer disparar mensagem em massa ou lista de transmissão. A Bela só responde quem te chama e lembra uma cliente por vez.</li>
+        <li>Não trabalha com agendamento nem com serviço de manutenção.</li>
+        <li>Não quer que nenhuma conversa do seu studio seja atendida por IA.</li>
+      </ul>
+    </article>
+  </div>
 </div></section>
 
-<!-- CONTROLE + PAINEL -->
+<!-- 6. OFERTA -->
 <style>
-.ctl{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:48px;align-items:center}
-.ctl ul{list-style:none;padding:0;margin:28px 0 0;display:grid;gap:18px}
-.ctl li{display:flex;gap:14px;font-size:17px}.ctl li b{display:block}
-.ctl li::before{content:"";flex:none;width:26px;height:26px;margin-top:2px;border-radius:50%;background:var(--pessego) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='m6 12.5 4 4 8-9' fill='none' stroke='%235e0b22' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/16px no-repeat}
-.telas{position:relative;height:560px}
-.telas .cel{position:absolute;width:250px;padding:9px;border-radius:38px}.telas img{display:block;width:100%;height:auto;border-radius:30px}
-.telas .a{left:8%;top:40px;transform:rotate(-6deg)}.telas .b{right:6%;top:0;transform:rotate(4deg)}
-@media(max-width:820px){.ctl{grid-template-columns:1fr}.telas{height:470px}.telas .cel{width:200px}}
-</style>
-<section class="band" style="padding-top:0"><div class="wrap ctl">
-  <div>
-    <h2 class="revela">Ela trabalha. Você decide.</h2>
-    <ul>
-      <li class="revela"><span><b>Você responde, ela para.</b>Se você responder a cliente do seu celular, a Bela sai daquela conversa na hora.</span></li>
-      <li class="revela"><span><b>Avisos no seu WhatsApp.</b>Cada horário marcado, remarcado ou cancelado chega pra você, mais o resumo do dia às 7h.</span></li>
-      <li class="revela"><span><b>Agenda no celular.</b>Um app que abre pela tela inicial, sem baixar nada.</span></li>
-      <li class="revela"><span><b>Nada em massa.</b>Ela só responde quem te chama e lembra uma cliente por vez.</span></li>
-    </ul>
-  </div>
-  <div class="telas revela" aria-label="Telas do painel da Bela com dados de exemplo">
-    <div class="cel a"><img src="img/painel-agenda.webp" alt="Agenda da Bela" width="520" height="1126"></div>
-    <div class="cel b"><img src="img/painel-inicio.webp" alt="Tela inicial com o recado da Bela" width="520" height="1126"></div>
-  </div>
-</div></section>
-
-<!-- OFERTA -->
-<style>
-.of{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:28px;margin-top:40px;align-items:stretch}
-.preco{background:var(--creme);color:#1f1214;border-radius:30px;padding:38px}
-.preco .v{font-family:Gloock,serif;font-size:clamp(64px,10vw,104px);line-height:.9;letter-spacing:-.04em;color:#5e0b22;margin-top:12px;white-space:nowrap}
-.preco .v span{font-size:32px;letter-spacing:0}
-.meio{margin-top:24px;background:var(--pessego);border-radius:20px;padding:16px 20px;color:#5e0b22}
-.meio b{font-family:Gloock,serif;font-weight:400;font-size:clamp(28px,4vw,38px);display:block;margin-top:2px}
-.of ul{list-style:none;padding:0;margin:0;display:grid;gap:16px;align-content:center}
-.of li{display:flex;gap:12px;font-size:18px}
+.of{display:grid;gap:22px;margin-top:34px}
+.preco{background:var(--creme);color:var(--ink);border-radius:28px;padding:30px 24px}
+.preco .rot{font-weight:700;color:var(--suave);font-size:15px}
+.preco .primeiro{font-family:Gloock,serif;font-size:clamp(60px,15vw,100px);line-height:.9;letter-spacing:-.04em;color:var(--vinho);margin-top:10px;white-space:nowrap}
+.preco .depois{margin-top:12px;font-size:18px}.preco .depois b{white-space:nowrap}
+.preco .cta{width:100%;margin-top:24px}
+.preco .aviso-ck{color:var(--suave);opacity:1;text-align:center}
+.of ul{list-style:none;padding:0;margin:0;display:grid;gap:14px;align-content:center}
+.of li{display:flex;gap:12px;font-size:18px;align-items:flex-start}
 .of li::before{content:"✓";flex:none;width:28px;height:28px;border-radius:50%;background:rgb(255 255 255/.12);border:1px solid rgb(255 255 255/.25);display:grid;place-items:center;font-size:14px;color:var(--pessego)}
-.vagas{display:inline-block;margin-top:18px;font-weight:700;background:rgb(255 255 255/.1);border:1px solid rgb(255 255 255/.2);border-radius:999px;padding:8px 16px;font-size:15px}
-@media(max-width:820px){.of{grid-template-columns:1fr}}
+@media(min-width:821px){.of{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:40px;margin-top:44px}.preco{padding:40px}}
 </style>
 <section class="band esmalte" id="oferta"><div class="wrap">
-  <h2 class="revela">Seja uma das 10 fundadoras.</h2>
-  <p class="sub revela" style="color:rgb(251 238 232/.8)">As primeiras profissionais de Vilhena ficam com o preço travado por um ano.</p>
+  <span class="olho revela">A oferta</span>
+  <h2 class="revela">Comece pela metade do preço.</h2>
+  <p class="sub revela">Assinatura mensal, sem fidelidade, no número que suas clientes já têm.</p>
   <div class="of">
     <div class="preco revela">
-      <div style="font-weight:600;color:#8a7470">Preço de fundadora</div>
-      <div class="v">R$ 97<span>/mês</span></div>
-      <div style="margin-top:8px">travado por 12 meses</div>
-      <div class="meio"><span style="font-weight:700;font-size:14px">Primeiro mês</span><b>pela metade: <span style="white-space:nowrap">R$ 48,50</span></b></div>
+      <div class="rot">Primeiro mês</div>
+      <div class="primeiro">R$ 48,50</div>
+      <div class="depois">Depois, <b>R$ 97/mês</b>. Cancele quando quiser.</div>
+      <button type="button" class="cta vinho comprar">Quero assinar a Bela</button>
+      <span class="aviso-ck" data-aviso>O checkout será ligado em breve.</span>
     </div>
     <ul class="revela">
-      <li>No seu número, sem trocar de WhatsApp</li>
-      <li>Tudo incluído: atendimento, fotos, agenda, confirmação, retorno, sinal no Pix e lista de espera</li>
-      <li>Configuração em uns 15 minutos, junto com você</li>
-      <li>Sem fidelidade: cancela quando quiser</li>
+      <li>Retorno automático, orçamento por foto, agenda, confirmação, sinal via Pix e lista de espera: tudo incluído</li>
+      <li>Sem trocar de número: funciona no seu WhatsApp de sempre</li>
+      <li>Pronta em uns 15 minutos, num passo a passo pelo celular</li>
+      <li>Sem fidelidade: você cancela quando quiser</li>
+      <li>Para profissionais de todo o Brasil</li>
     </ul>
   </div>
-  <div class="revela" style="margin-top:40px;display:flex;flex-wrap:wrap;gap:16px;align-items:center">
-    <a class="cta wpp" href="#">Quero minha vaga de fundadora</a>
-    <span class="vagas">10 vagas em Vilhena</span>
+</div></section>
+
+<!-- 7. PERGUNTAS FREQUENTES -->
+<style>
+.faq{max-width:820px;margin:32px auto 0;display:grid;gap:10px}
+.faq details{padding:0 22px}.faq summary{cursor:pointer;list-style:none;padding:20px 0;font-family:Gloock,serif;font-size:21px;line-height:1.2;display:flex;justify-content:space-between;align-items:center;gap:16px}
+.faq summary::-webkit-details-marker{display:none}.faq summary::after{content:"+";font-family:"Schibsted Grotesk";font-size:28px;line-height:1;color:var(--suave);transition:transform .25s;flex:none}
+.faq details[open] summary::after{transform:rotate(45deg)}.faq details p{padding:0 0 22px;color:var(--suave)}
+@media(min-width:821px){.faq{margin-top:40px;gap:12px}.faq details{padding:0 28px}.faq summary{font-size:23px;padding:24px 0}}
+</style>
+<section class="band"><div class="wrap">
+  <h2 class="revela" style="text-align:center">Perguntas frequentes</h2>
+  <div class="faq">
+    <details class="papel revela"><summary>Preciso trocar de número?</summary><p>Não. A Bela funciona no seu WhatsApp de sempre. Suas clientes continuam falando com o mesmo número de hoje.</p></details>
+    <details class="papel revela"><summary>Preciso saber mexer com tecnologia?</summary><p>Não. A configuração é um passo a passo no celular, de uns 15 minutos: você cadastra seus serviços, preços, horários e fotos. Para ligar o WhatsApp, é como entrar no WhatsApp Web: um código ou um QR, e pronto.</p></details>
+    <details class="papel revela"><summary>E se eu quiser cancelar?</summary><p>Não tem fidelidade. Você cancela quando quiser.</p></details>
+    <details class="papel revela"><summary>Minhas clientes vão achar que é robô?</summary><p>A Bela fala com as suas palavras, os seus preços e os seus horários. E quando você responde a cliente pelo seu celular, ela sai daquela conversa na hora.</p></details>
+    <details class="papel revela"><summary>Funciona na minha cidade?</summary><p>Sim. A Bela funciona pela internet, no seu WhatsApp, para profissionais de todo o Brasil.</p></details>
+    <details class="papel revela"><summary>A Bela manda mensagem em massa?</summary><p>Não. Ela só responde quem te chama e lembra uma cliente por vez, no dia da manutenção dela.</p></details>
   </div>
 </div></section>
 
-<!-- PERGUNTAS -->
-<style>
-.faq{max-width:820px;margin:40px auto 0;display:grid;gap:12px}
-.faq details{padding:0 26px}.faq summary{cursor:pointer;list-style:none;padding:24px 0;font-family:Gloock,serif;font-size:23px;display:flex;justify-content:space-between;gap:16px}
-.faq summary::-webkit-details-marker{display:none}.faq summary::after{content:"+";font-family:"Schibsted Grotesk";font-size:28px;line-height:1;color:var(--suave);transition:transform .25s}
-.faq details[open] summary::after{transform:rotate(45deg)}.faq details p{padding:0 0 24px;color:var(--suave)}
-</style>
-<section class="band"><div class="wrap">
-  <h2 class="revela" style="text-align:center">Antes que você pergunte.</h2>
-  <div class="faq" id="faq"></div>
-</div></section>
-
-<!-- CTA FINAL -->
+<!-- 8. CHAMADA FINAL + BARRA FIXA -->
 <style>
 .fim{text-align:center}.fim img{width:96px;height:96px;border-radius:50%;border:3px solid var(--creme);margin:0 auto 22px;display:block}
-.fim .sub{margin:16px auto 0;color:rgb(251 238 232/.8)}
-.rod{padding:28px max(5vw,18px) 110px;text-align:center;font-size:14px;color:var(--suave)}
-.fixo{position:fixed;left:12px;right:12px;bottom:12px;z-index:20;transform:translateY(140%);transition:transform .35s cubic-bezier(.2,.8,.2,1)}
-.fixo.on{transform:none}.fixo .cta{width:100%;min-height:56px;font-size:17px}
-@media(min-width:821px){.fixo{display:none}.rod{padding-bottom:28px}}
+.fim .sub{margin:16px auto 0}
+.fim .cta{width:100%;max-width:420px;margin-top:28px}
+.rod{padding:28px 20px 120px;text-align:center;font-size:14px;color:var(--suave)}
+.rod a{color:var(--vinho);font-weight:600}
+.barra{position:fixed;left:10px;right:10px;bottom:calc(10px + env(safe-area-inset-bottom));z-index:20;display:flex;align-items:center;gap:12px;
+  padding:10px 10px 10px 18px;border-radius:22px;background:rgb(42 6 18/.94);backdrop-filter:blur(10px);color:var(--creme);box-shadow:0 18px 40px -16px rgb(0 0 0/.6);
+  transform:translateY(160%);transition:transform .35s cubic-bezier(.2,.8,.2,1)}
+.barra.on{transform:none}
+.barra .pr{flex:1;line-height:1.2}.barra .pr b{font-family:Gloock,serif;font-weight:400;font-size:22px;display:block;white-space:nowrap}
+.barra .pr small{font-size:12px;opacity:.75}
+.barra .cta{min-height:50px;padding:0 20px;font-size:16px;flex:none}
+.toast{position:fixed;left:50%;top:18px;z-index:30;transform:translate(-50%,-160%);width:min(92vw,420px);padding:16px 20px;border-radius:18px;
+  background:var(--ink);color:var(--creme);font-size:15px;text-align:center;box-shadow:0 18px 40px -16px rgb(0 0 0/.6);transition:transform .35s cubic-bezier(.2,.8,.2,1)}
+.toast.on{transform:translate(-50%,0)}
+@media(min-width:821px){.barra{display:none}.rod{padding-bottom:28px}}
 </style>
-<section class="band esmalte fim"><div class="wrap">
+<section class="band esmalte fim" id="fim"><div class="wrap">
   <img src="img/bela-avatar.webp" alt="A Bela" width="96" height="96" loading="lazy">
-  <h2>Você atendendo. A Bela respondendo.</h2>
-  <p class="sub">Uma conversa de 15 minutos e ela já começa a cuidar das suas clientes.</p>
-  <div style="margin-top:30px"><a class="cta wpp" href="#">Quero ver a Bela no meu WhatsApp</a></div>
+  <h2>Você atende. A Bela faz a cliente voltar.</h2>
+  <p class="sub">R$ 48,50 no primeiro mês, depois R$ 97/mês. Sem fidelidade, sem trocar de número, pronta em uns 15 minutos.</p>
+  <button type="button" class="cta comprar">Quero a Bela por R$ 48,50</button>
+  <span class="aviso-ck" data-aviso>O checkout será ligado em breve.</span>
 </div></section>
-<footer class="rod">Bela · a secretária dos studios de Vilhena · by Nexla</footer>
-<div class="fixo" id="fixo"><a class="cta vinho wpp" href="#">Quero ver a Bela no meu WhatsApp</a></div>
+<footer class="rod">Bela · agente de IA para profissionais de beleza · by Nexla<br>Já é cliente? <a href="https://belasecretaria.vercel.app/">Entrar no painel</a></footer>
+
+<div class="barra" id="barra" aria-hidden="true">
+  <span class="pr"><b>R$ 48,50</b><small>1º mês · depois R$ 97/mês</small></span>
+  <button type="button" class="cta comprar" tabindex="-1">Assinar</button>
+</div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
 
 <script>
 {
 /* ===== CONFIG (preencher antes de publicar) ===== */
 const CONFIG = {
-  WHATSAPP: '556999300101', // comercial da Bela (+55 69 9930-0101). Número que recebe os contatos, só dígitos com 55 (ex.: 5569999990000)
-  INSTAGRAM: 'alisson_amorim_', // enquanto não houver WHATSAPP, os botões levam para este perfil
-  PIXEL_ID: '',        // ID do Pixel da Meta (dispara PageView e Contact no clique)
-  MENSAGEM: 'Oi! Vi a página da Bela e quero ver como ela ficaria no meu WhatsApp.'
+  CHECKOUT_URL: '', // link do checkout da Bela na Zuptos. Vazio = os botões avisam que o checkout será ligado em breve.
+  PIXEL_ID: ''      // ID do Pixel da Meta (PageView ao abrir, InitiateCheckout no clique). Vazio = sem Pixel.
 };
-
-const qs = new URLSearchParams(location.search);
-const origem = qs.get('utm_campaign') ? ` (${qs.get('utm_campaign')})` : '';
-const linkWpp = CONFIG.WHATSAPP
-  ? `https://wa.me/${CONFIG.WHATSAPP}?text=${encodeURIComponent(CONFIG.MENSAGEM + origem)}`
-  : `https://instagram.com/${CONFIG.INSTAGRAM}`;
-document.querySelectorAll('.wpp').forEach(a => {
-  a.href = linkWpp; a.target = '_blank'; a.rel = 'noopener';
-  a.addEventListener('click', () => { try { window.fbq && fbq('track', 'Contact'); } catch (e) {} });
-});
 
 if (CONFIG.PIXEL_ID) {
   !function(f,b,e,v,n,t,s){if(f.fbq)return;n=f.fbq=function(){n.callMethod?n.callMethod.apply(n,arguments):n.queue.push(arguments)};if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';n.queue=[];t=b.createElement(e);t.async=!0;t.src=v;s=b.getElementsByTagName(e)[0];s.parentNode.insertBefore(t,s)}(window,document,'script','https://connect.facebook.net/en_US/fbevents.js');
   fbq('init', CONFIG.PIXEL_ID); fbq('track', 'PageView');
 }
 
-/* recursos */
-const ic = {
-  chat: '<path d="M21 12a8.5 8.5 0 0 1-12.6 7.4L3.5 20.5l1.1-4.8A8.5 8.5 0 1 1 21 12z"/>',
-  foto: '<rect x="3.5" y="5" width="17" height="14" rx="3"/><circle cx="9" cy="10.5" r="1.8"/><path d="m20.5 16-5-5-8.5 8"/>',
-  agenda: '<rect x="3.5" y="5" width="17" height="15" rx="3.5"/><path d="M8 3v4M16 3v4M3.5 10h17M9 15l2 2 4-4"/>',
-  volta: '<path d="M4 12a8 8 0 1 0 2.4-5.7"/><path d="M4 4v4h4"/><path d="M12 8v4l3 2"/>',
-  pix: '<path d="m12 3.5 8.5 8.5-8.5 8.5L3.5 12z"/><path d="m8.5 12 3.5-3.5 3.5 3.5-3.5 3.5z"/>',
-  espera: '<path d="M7 3.5h10M7 20.5h10"/><path d="M8 3.5c0 4.5 8 4.5 8 8.5s-8 4-8 8.5M16 3.5c0 2-1.4 3.3-3 4.4"/>'
-};
-const recursos = [
-  ['chat', '#e07a5f', 'Responde na hora', '24 horas, no seu jeito de falar. Às 23h ou no meio de um atendimento.'],
-  ['foto', '#b08240', 'Preço e fotos', 'Mostra seus valores e trabalhos. Pela foto da cliente, já diz o serviço e o "a partir de".'],
-  ['agenda', '#3d8c69', 'Agenda e confirma', 'Oferece só horários livres e confirma com a cliente na véspera.'],
-  ['volta', '#a3304e', 'Chama de volta', 'No dia da manutenção, chama a cliente e já oferece o horário.', 1],
-  ['pix', '#8a67c2', 'Sinal no Pix', 'Pede o sinal, lê o comprovante e garante o horário. Menos falta.'],
-  ['espera', '#d08a1e', 'Lista de espera', 'Cancelou? Ela oferece a vaga para quem estava esperando.']
-];
-document.getElementById('faz').innerHTML = recursos.map(([i, c, t, d, f]) =>
-  `<article class="papel revela${f ? ' forte' : ''}" style="--c:${c}"><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${ic[i]}</svg></div><h3>${t}</h3><p>${d}</p></article>`).join('');
-
-const perguntas = [
-  ['Preciso trocar de número?', 'Não. A Bela funciona no seu WhatsApp de sempre.'],
-  ['Minhas clientes vão achar que é robô?', 'Ela fala do seu jeito, com as suas palavras e os seus emojis. E na hora que você responde do seu celular, ela sai da conversa.'],
-  ['Já tenho agenda ou link na bio.', 'Ótimo, não é pra trocar. A agenda marca quando a cliente lembra de entrar. A Bela chama ela no dia certo, quando ela esqueceu.'],
-  ['Dá trabalho pra configurar?', 'Uns 15 minutos, junto com você, no seu celular: serviços, preços, horários e fotos.'],
-  ['Meu WhatsApp corre risco de bloqueio?', 'A Bela só responde quem te chama e lembra uma cliente por vez. Ela nunca dispara mensagem em massa.'],
-  ['E se eu não gostar?', 'Sem fidelidade. Você cancela quando quiser.']
-];
-document.getElementById('faq').innerHTML = perguntas.map(([q, r]) =>
-  `<details class="papel revela"><summary>${q}</summary><p>${r}</p></details>`).join('');
-
-/* calculadora */
-const brl = v => 'R$ ' + Math.round(v).toLocaleString('pt-BR');
-const r1 = document.getElementById('r1'), r2 = document.getElementById('r2'), r3 = document.getElementById('r3');
-function conta() {
-  const p = +r1.value, dias = +r2.value, n = +r3.value;
-  const vis = Math.floor(365 / dias), ano = p * vis;
-  const porMes = 30 / dias;
-  document.getElementById('o1').textContent = brl(p);
-  document.getElementById('o2').textContent = dias + ' dias';
-  document.getElementById('o3').textContent = n;
-  document.getElementById('vAno').textContent = brl(ano);
-  document.getElementById('vVis').textContent = vis + ' visitas';
-  document.getElementById('vSome').textContent = n + (n === 1 ? ' cliente' : ' clientes');
-  document.getElementById('vMes').textContent = brl(n * p * Math.min(1, porMes));
-  const k = Math.ceil(97 / p);
-  document.getElementById('vPaga').textContent = k === 1 ? 'uma manutenção recuperada' : k + ' manutenções recuperadas';
+/* checkout: leva os utm_* da página para o link; sem link, mostra o aviso */
+function linkCheckout() {
+  const url = new URL(CONFIG.CHECKOUT_URL);
+  new URLSearchParams(location.search).forEach((v, k) => { if (k.startsWith('utm_') || k === 'src') url.searchParams.set(k, v); });
+  return url.toString();
 }
-[r1, r2, r3].forEach(r => r.addEventListener('input', conta)); conta();
-
-/* conversas animadas */
-const reduz = matchMedia('(prefers-reduced-motion: reduce)').matches;
-function tocar(box, digita) {
-  const bals = [...box.querySelectorAll('.bal')];
-  if (reduz) { bals.forEach(b => b.classList.add('on')); return; }
-  let t = 400;
-  const loop = () => {
-    bals.forEach(b => b.classList.remove('on')); t = 500;
-    bals.forEach((b, i) => {
-      const bela = b.classList.contains('bela');
-      if (bela && digita) setTimeout(() => digita.classList.add('on'), t), t += 900;
-      setTimeout(() => { digita && digita.classList.remove('on'); b.classList.add('on'); }, t);
-      t += 1100 + Math.min(b.textContent.length * 12, 900);
-    });
-    setTimeout(loop, t + 4000);
-  };
-  loop();
+const toast = document.getElementById('toast'); let tt;
+function avisar(msg) {
+  toast.textContent = msg; toast.classList.add('on');
+  clearTimeout(tt); tt = setTimeout(() => toast.classList.remove('on'), 3800);
 }
-tocar(document.querySelector('.conversa'), document.querySelector('.digitando'));
+if (CONFIG.CHECKOUT_URL) document.querySelectorAll('[data-aviso]').forEach(el => el.remove());
+document.querySelectorAll('.comprar').forEach(b => b.addEventListener('click', () => {
+  try { window.fbq && fbq('track', 'InitiateCheckout', { value: 48.5, currency: 'BRL' }); } catch (e) {}
+  if (CONFIG.CHECKOUT_URL) location.href = linkCheckout();
+  else avisar('O checkout da Bela está sendo ligado. Em breve você assina por aqui 💕');
+}));
 
-const demo = document.getElementById('demo'); let tocou = false;
+/* aparecer ao rolar */
 const io = new IntersectionObserver(es => es.forEach(e => {
   if (!e.isIntersecting) return;
   e.target.classList.add('on'); io.unobserve(e.target);
-}), { threshold: .15 });
+}), { threshold: .12 });
 document.querySelectorAll('.revela').forEach(el => io.observe(el));
-const ioDemo = new IntersectionObserver(es => { if (es[0].isIntersecting && !tocou) { tocou = true; tocar(demo, null); } }, { threshold: .3 });
-ioDemo.observe(demo);
 
-/* botão fixo no celular depois do topo */
-const fixo = document.getElementById('fixo'), heroEl = document.querySelector('.hero'), ofEl = document.getElementById('oferta');
-const ioFixo = new IntersectionObserver(() => {
-  const h = heroEl.getBoundingClientRect().bottom < 0;
-  const o = ofEl.getBoundingClientRect(); const vendoOferta = o.top < innerHeight && o.bottom > 0;
-  fixo.classList.toggle('on', h && !vendoOferta);
-}, { threshold: [0, .01, 1] });
-ioFixo.observe(heroEl); ioFixo.observe(ofEl);
-addEventListener('scroll', () => {
-  const h = heroEl.getBoundingClientRect().bottom < 0;
-  const o = ofEl.getBoundingClientRect(); fixo.classList.toggle('on', h && !(o.top < innerHeight && o.bottom > 0));
-}, { passive: true });
+/* conversa do topo, em sequência */
+const reduz = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const bals = [...document.querySelectorAll('#conversaHero .bal')];
+if (reduz) bals.forEach(b => b.classList.add('on'));
+else {
+  const loop = () => {
+    bals.forEach(b => b.classList.remove('on'));
+    let t = 500;
+    bals.forEach(b => { setTimeout(() => b.classList.add('on'), t); t += 1300 + Math.min(b.textContent.length * 12, 900); });
+    setTimeout(loop, t + 4500);
+  };
+  loop();
+}
+
+/* barra fixa no celular: aparece depois do topo, some quando a oferta ou a chamada final estão na tela */
+const barra = document.getElementById('barra');
+const hero = document.querySelector('.hero'), oferta = document.getElementById('oferta'), fim = document.getElementById('fim');
+const visivel = el => { const r = el.getBoundingClientRect(); return r.top < innerHeight && r.bottom > 0; };
+function atualizaBarra() {
+  const on = hero.getBoundingClientRect().bottom < 0 && !visivel(oferta) && !visivel(fim);
+  barra.classList.toggle('on', on);
+  barra.setAttribute('aria-hidden', on ? 'false' : 'true');
+  barra.querySelector('button').tabIndex = on ? 0 : -1;
+}
+addEventListener('scroll', atualizaBarra, { passive: true }); addEventListener('resize', atualizaBarra); atualizaBarra();
 }
 </script>
 </body>

@@ -4,6 +4,7 @@ A secretária dos studios de beleza, no WhatsApp da profissional. Produto Nexla.
 
 - **Front:** React + Vite + TypeScript + Tailwind v4 + PWA (`src/`)
 - **Banco:** Supabase próprio da Bela (`supabase/migrations/`)
+- **Página de vendas:** estática em [`site/`](site/README.md) (checkout na Zuptos)
 - **n8n:** `bela-entrada` (clientes), `bela-rotinas` (confirmações, retorno, lista de espera, resumo), `bela-central`
   (a profissional fala com a Bela) e `bela-teste` ("Testar a Bela" do painel). Veja [`n8n/README.md`](n8n/README.md)
 - **Edge functions:** `bela-whatsapp` (conectar o WhatsApp pelo painel) e `bela-testar` (chat de teste)
@@ -21,9 +22,7 @@ npm run build          # tsc + build de produção em dist/
 
 Projeto Supabase exclusivo da Bela: `paoaebcxucoqbfhrytip`.
 
-**Status:** migrations 001 a 005 instaladas (registradas em `supabase_migrations.schema_migrations`;
-`config_sistema` com `supabase_url` e `trial_dias`). **Falta aplicar a 006 e a 007** (`20261205000001_rotinas_central.sql` e `20261205000002_whatsapp.sql`):
-cole no SQL Editor e clique em *Run*, nessa ordem (ou `supabase db push`).
+**Status:** todas as migrations de `supabase/migrations/` estão aplicadas (até `20261205000003_memoria_postgres`, registradas em `supabase_migrations.schema_migrations`). `config_sistema` tem `supabase_url`, `trial_dias`, `n8n_url` e `webhook_secret`.
 
 Para instalar num projeto novo e vazio: cole [`supabase/bela_instalar.sql`](supabase/bela_instalar.sql) no
 SQL Editor e clique em *Run*. Novas mudanças de banco: um arquivo novo em `supabase/migrations/`, aplicado com
