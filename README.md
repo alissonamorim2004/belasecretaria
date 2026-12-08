@@ -20,15 +20,13 @@ npm run build          # tsc + build de produção em dist/
 
 ## Página de vendas
 
-`public/vendas/index.html` é uma página estática (sem React), publicada junto com o painel em
-**https://belasecretaria.vercel.app/vendas**. O PWA não toma esse endereço (`navigateFallbackDenylist` e `globIgnores`
-no `vite.config.ts`). As imagens ficam em `public/vendas/img/` e são chamadas com caminho absoluto (`/vendas/img/...`).
+`public/vendas/index.html` é uma página estática em um arquivo só (sem React e sem imagens), publicada junto com o
+painel em **https://belasecretaria.vercel.app/vendas**. O PWA não toma esse endereço (`navigateFallbackDenylist` e
+`globIgnores` no `vite.config.ts`), e o `vercel.json` faz `/vendas` (sem barra) abrir a página.
 
-No fim do arquivo, bloco `CONFIG`:
-
-- `CHECKOUT_URL`: link do checkout da Bela na **Zuptos**. Vazio = os botões avisam que o checkout será ligado em breve.
-  Preenchido = os botões levam para o checkout, repassando os `utm_*` da URL.
-- `PIXEL_ID`: Pixel da Meta (`PageView` ao abrir, `InitiateCheckout` no clique). Vazio = sem Pixel.
+Os botões de compra estão desativados (`aria-disabled`, sem `href`), com o aviso de que o checkout será ligado em
+breve. Para ligar o checkout da **Zuptos**, troque nos 4 botões (`.cta` e `.bar .btn`) por `href="<link>"` e tire
+`cursor:not-allowed` do CSS e as linhas `.cta-aviso`.
 
 Ver no computador: `npm run dev` e abrir http://localhost:5180/vendas/
 
