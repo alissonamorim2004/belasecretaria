@@ -1,18 +1,18 @@
 // ===================== CONFIG (edite aqui) =====================
 const CONFIG = {
   SUPABASE_URL: 'https://paoaebcxucoqbfhrytip.supabase.co',
-  WEBHOOK_SECRET: '',   // o MESMO valor de config_sistema.webhook_secret (vai na URL da Zuptos como ?t=...)
+  ZUPTOS_SECRET: '',    // segredo SÓ da Zuptos (não é o webhook_secret dos outros fluxos): o mesmo que vai na URL como ?t=...
   PRODUTO: '',          // opcional: id ou nome do produto da Bela na Zuptos. Vazio = aceita qualquer produto.
 };
 // ===============================================================
-// A Zuptos chama /webhook/bela-zuptos?t=<WEBHOOK_SECRET> quando acontece algo numa venda ou assinatura.
+// A Zuptos chama /webhook/bela-zuptos?t=<ZUPTOS_SECRET> quando acontece algo numa venda ou assinatura.
 // Ainda não temos o formato oficial do corpo: este nó procura os campos pelos nomes mais comuns
 // e manda TUDO para o banco (assinatura_eventos.bruto), inclusive o que não entendeu.
 
-if (!CONFIG.WEBHOOK_SECRET) throw new Error('Preencha WEBHOOK_SECRET no nó Ler evento (igual ao config_sistema.webhook_secret).');
+if (!CONFIG.ZUPTOS_SECRET) throw new Error('Preencha ZUPTOS_SECRET no nó Ler evento.');
 const j = $json;
 const token = String(j.query?.t ?? j.headers?.['x-bela-secret'] ?? '');
-if (token !== CONFIG.WEBHOOK_SECRET) return [];
+if (token !== CONFIG.ZUPTOS_SECRET) return [];
 
 const corpo = (j.body && typeof j.body === 'object') ? j.body : {};
 
