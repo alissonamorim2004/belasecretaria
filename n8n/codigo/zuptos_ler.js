@@ -2,12 +2,13 @@
 const CONFIG = {
   SUPABASE_URL: 'https://paoaebcxucoqbfhrytip.supabase.co',
   ZUPTOS_SECRET: '',    // segredo SÓ da Zuptos (não é o webhook_secret dos outros fluxos): o mesmo que vai na URL como ?t=...
-  PRODUTO: '',          // opcional: id ou nome do produto da Bela na Zuptos. Vazio = aceita qualquer produto.
+  PRODUTO: '01a257a6-451f-73ef-aa9b-7e15d35165e0', // id do produto da Bela na Zuptos (vazio = aceita qualquer produto)
 };
 // ===============================================================
 // A Zuptos chama /webhook/bela-zuptos?t=<ZUPTOS_SECRET> quando acontece algo numa venda ou assinatura.
-// Ainda não temos o formato oficial do corpo: este nó procura os campos pelos nomes mais comuns
-// e manda TUDO para o banco (assinatura_eventos.bruto), inclusive o que não entendeu.
+// Formato visto num aviso real (pix_approved): event, status, sale_id, customer{name,email,phone_number},
+// products[{id,name,offer_name}], fiscal{total_value}, plan{...}. Os nomes mais comuns de outros formatos
+// também são procurados, e o aviso vai para o banco (assinatura_eventos.bruto) mesmo quando não é entendido.
 
 if (!CONFIG.ZUPTOS_SECRET) throw new Error('Preencha ZUPTOS_SECRET no nó Ler evento.');
 const j = $json;
@@ -15,6 +16,12 @@ const token = String(j.query?.t ?? j.headers?.['x-bela-secret'] ?? '');
 if (token !== CONFIG.ZUPTOS_SECRET) return [];
 
 const corpo = (j.body && typeof j.body === 'object') ? j.body : {};
+
+// O que vai para o banco: o aviso sem dados pessoais que a Bela não usa (CPF, endereço, IP, QR do Pix)
+const guardar = JSON.parse(JSON.stringify(corpo));
+if (guardar.customer) { delete guardar.customer.document; delete guardar.customer.address; }
+if (guardar.tracking) delete guardar.tracking.ip;
+if (guardar.payment) { delete guardar.payment.qrcode; delete guardar.payment.qrcode_image; delete guardar.payment.boleto_line; delete guardar.payment.boleto_url; }
 
 // Percorre o objeto e devolve [caminho, valor] de todas as folhas
 function folhas(o, base = '', out = []) {
@@ -44,12 +51,23 @@ for (const k of ['transaction_id', 'sale_id', 'order_id', 'purchase_id', 'venda_
   const achado = todas.find(([p, v]) => chave(p) === k && !PESSOA.test(p) && (typeof v === 'string' || typeof v === 'number') && String(v) !== '');
   if (achado) { ref = achado[1]; break; }
 }
-const produto = achar(/^(product_name|produto|product|offer_name|plan_name|product_id|offer_id|plan_id)$/,
-  (v) => typeof v === 'string' || typeof v === 'number');
-const valorBruto = achar(/^(amount|value|valor|price|preco|total|total_price|charge_amount)$/,
-  (v) => !Number.isNaN(Number(String(v).replace(',', '.'))));
-let valor = valorBruto === undefined ? null : Number(String(valorBruto).replace(',', '.'));
-if (valor !== null && Number.isInteger(valor) && valor >= 1000) valor = valor / 100; // valor em centavos
+// nome legível primeiro (oferta/plano), id só se não houver nome
+const produto = achar(/^(offer_name|plan_name|product_name|produto)$/, (v) => typeof v === 'string' && v !== '')
+  ?? corpo.products?.[0]?.name ?? corpo.plan?.name
+  ?? achar(/^(product|product_id|offer_id|plan_id)$/, (v) => typeof v === 'string' || typeof v === 'number');
+
+// valor: aceita número ou texto ("R$ 1.234,56"); prefere o total cobrado da Zuptos (fiscal.total_value)
+function reais(v) {
+  if (typeof v === 'number') return v;
+  let t = String(v ?? '').replace(/[^\d,.-]/g, '');
+  if (!t) return NaN;
+  if (t.includes(',')) t = t.replace(/\./g, '').replace(',', '.');
+  return Number(t);
+}
+const valorBruto = corpo.fiscal?.total_value
+  ?? achar(/^(total_value|amount|value|valor|total|total_price|charge_amount|price|preco)$/, (v) => !Number.isNaN(reais(v)));
+let valor = valorBruto === undefined || Number.isNaN(reais(valorBruto)) ? null : reais(valorBruto);
+if (valor !== null && typeof valorBruto === 'number' && Number.isInteger(valor) && valor >= 1000) valor = valor / 100; // centavos
 
 // Tipo do evento: primeiro os campos de evento, depois os de status
 function classificar(txt) {
@@ -83,7 +101,7 @@ return [{
       p_ref: ref !== undefined ? String(ref) : null,
       p_produto: produto !== undefined ? String(produto) : null,
       p_valor: valor,
-      p_bruto: corpo,
+      p_bruto: guardar,
     },
   },
 }];
