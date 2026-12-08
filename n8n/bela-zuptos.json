@@ -1,0 +1,105 @@
+{
+  "name": "Bela · Zuptos (assinaturas)",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "bela-zuptos",
+        "responseMode": "onReceived",
+        "options": {}
+      },
+      "id": "59d35567-fb04-4671-be26-89529de237ad",
+      "name": "Webhook Zuptos",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        300
+      ],
+      "webhookId": "628ee585-cb39-40c4-927d-b2ba2517baff"
+    },
+    {
+      "parameters": {
+        "jsCode": "// ===================== CONFIG (edite aqui) =====================\nconst CONFIG = {\n  SUPABASE_URL: 'https://paoaebcxucoqbfhrytip.supabase.co',\n  WEBHOOK_SECRET: '',   // o MESMO valor de config_sistema.webhook_secret (vai na URL da Zuptos como ?t=...)\n  PRODUTO: '',          // opcional: id ou nome do produto da Bela na Zuptos. Vazio = aceita qualquer produto.\n};\n// ===============================================================\n// A Zuptos chama /webhook/bela-zuptos?t=<WEBHOOK_SECRET> quando acontece algo numa venda ou assinatura.\n// Ainda não temos o formato oficial do corpo: este nó procura os campos pelos nomes mais comuns\n// e manda TUDO para o banco (assinatura_eventos.bruto), inclusive o que não entendeu.\n\nif (!CONFIG.WEBHOOK_SECRET) throw new Error('Preencha WEBHOOK_SECRET no nó Ler evento (igual ao config_sistema.webhook_secret).');\nconst j = $json;\nconst token = String(j.query?.t ?? j.headers?.['x-bela-secret'] ?? '');\nif (token !== CONFIG.WEBHOOK_SECRET) return [];\n\nconst corpo = (j.body && typeof j.body === 'object') ? j.body : {};\n\n// Percorre o objeto e devolve [caminho, valor] de todas as folhas\nfunction folhas(o, base = '', out = []) {\n  if (o === null || o === undefined) return out;\n  if (Array.isArray(o)) { o.forEach((v, i) => folhas(v, `${base}[${i}]`, out)); return out; }\n  if (typeof o === 'object') { for (const [k, v] of Object.entries(o)) folhas(v, base ? `${base}.${k}` : k, out); return out; }\n  out.push([base, o]);\n  return out;\n}\nconst todas = folhas(corpo);\nconst chave = (p) => p.split('.').pop().replace(/\\[\\d+\\]$/, '').toLowerCase();\nconst PESSOA = /(customer|buyer|client|cliente|comprador|subscriber|assinante|user|payer)/i;\n\n// Primeiro valor cuja chave casa com a regex; prefere os que estão dentro do bloco da compradora\nfunction achar(re, teste = (v) => v !== '' && v !== null) {\n  const cands = todas.filter(([p, v]) => re.test(chave(p)) && teste(v));\n  const pessoa = cands.find(([p]) => PESSOA.test(p));\n  return (pessoa ?? cands[0])?.[1];\n}\n\nconst email = achar(/^(e-?mail|email_address|customer_email|buyer_email)$/, (v) => /@/.test(String(v)));\nconst nome = achar(/^(name|nome|full_name|nome_completo|customer_name|buyer_name)$/, (v) => typeof v === 'string' && v.trim().length > 1);\nconst telefone = achar(/^(phone|telefone|celular|whatsapp|mobile|phone_number|cellphone)$/, (v) => String(v).replace(/\\D/g, '').length >= 10);\n// id da venda: nunca o id da compradora; prefere o id da cobrança ao da assinatura\nlet ref;\nfor (const k of ['transaction_id', 'sale_id', 'order_id', 'purchase_id', 'venda_id', 'charge_id', 'subscription_id', 'transaction', 'code', 'codigo', 'id']) {\n  const achado = todas.find(([p, v]) => chave(p) === k && !PESSOA.test(p) && (typeof v === 'string' || typeof v === 'number') && String(v) !== '');\n  if (achado) { ref = achado[1]; break; }\n}\nconst produto = achar(/^(product_name|produto|product|offer_name|plan_name|product_id|offer_id|plan_id)$/,\n  (v) => typeof v === 'string' || typeof v === 'number');\nconst valorBruto = achar(/^(amount|value|valor|price|preco|total|total_price|charge_amount)$/,\n  (v) => !Number.isNaN(Number(String(v).replace(',', '.'))));\nlet valor = valorBruto === undefined ? null : Number(String(valorBruto).replace(',', '.'));\nif (valor !== null && Number.isInteger(valor) && valor >= 1000) valor = valor / 100; // valor em centavos\n\n// Tipo do evento: primeiro os campos de evento, depois os de status\nfunction classificar(txt) {\n  const t = String(txt ?? '').toLowerCase();\n  if (!t) return null;\n  if (/chargeback|contesta/.test(t)) return 'chargeback';\n  if (/refund|reembols|estorn/.test(t)) return 'reembolsada';\n  if (/cancel/.test(t)) return 'cancelada';\n  if (/refus|recus|declin|fail|falh|negad|overdue|atras|unpaid|inadimpl|expired|expirad/.test(t)) return 'recusada';\n  if (/pend|aguard|waiting|gerad|generated|boleto_impresso|printed|abandon/.test(t)) return 'pendente';\n  if (/approv|aprovad|paid|^pago$|pagamento_confirmado|complete|conclu|confirm|renew|renov|^active$|^ativa$/.test(t)) return 'aprovada';\n  return null;\n}\nconst EVENTO = /^(event|evento|type|tipo|trigger|webhook_event|event_type|event_name|action)$/;\nconst STATUS = /^(status|payment_status|sale_status|order_status|subscription_status|transaction_status|situacao)$/;\nlet tipo = null;\nfor (const [p, v] of todas.filter(([p]) => EVENTO.test(chave(p)))) { tipo = classificar(v); if (tipo) break; }\nif (!tipo) for (const [p, v] of todas.filter(([p]) => STATUS.test(chave(p)))) { tipo = classificar(v); if (tipo) break; }\n\n// Produto da Bela (se configurado): ignora vendas de outros produtos, mas o evento ainda fica guardado\nif (CONFIG.PRODUTO && !JSON.stringify(corpo).toLowerCase().includes(CONFIG.PRODUTO.toLowerCase())) tipo = 'outro_produto';\n\nreturn [{\n  json: {\n    supabase: CONFIG.SUPABASE_URL.replace(/\\/+$/, ''),\n    corpo: {\n      p_tipo: tipo ?? 'desconhecido',\n      p_email: email ? String(email).trim() : null,\n      p_nome: nome ? String(nome).trim() : null,\n      p_telefone: telefone ? String(telefone).replace(/\\D/g, '') : null,\n      p_ref: ref !== undefined ? String(ref) : null,\n      p_produto: produto !== undefined ? String(produto) : null,\n      p_valor: valor,\n      p_bruto: corpo,\n    },\n  },\n}];\n"
+      },
+      "id": "b99e55fe-4a1a-4f64-810b-00fb67ee8df3",
+      "name": "Ler evento",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        220,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $('Ler evento').first().json.supabase }}/rest/v1/rpc/bela_assinatura_evento",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($('Ler evento').first().json.corpo) }}",
+        "options": {}
+      },
+      "id": "f955a55d-f1be-4471-8d08-0d4201ba1288",
+      "name": "Registrar no banco",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        440,
+        300
+      ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "name": "Bela · Supabase (secret)"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "content": "## Bela · Zuptos\nA Zuptos chama `/webhook/bela-zuptos?t=<webhook_secret>` a cada evento de venda/assinatura.\n*Ler evento* acha e-mail, tipo (aprovada, recusada, cancelada, reembolsada, chargeback) e o id; o banco ativa, pausa ou cancela o studio da dona daquele e-mail.\nTodo aviso fica em `assinatura_eventos` (com o corpo original), inclusive o que não foi entendido.\n\n**Antes de ativar:** edite o CONFIG no nó *Ler evento*.",
+        "width": 560,
+        "height": 200,
+        "color": 6
+      },
+      "id": "29abc606-781d-40b3-90bd-04c2c4318b38",
+      "name": "Nota 3",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -40,
+        500
+      ]
+    }
+  ],
+  "connections": {
+    "Webhook Zuptos": {
+      "main": [
+        [
+          {
+            "node": "Ler evento",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ler evento": {
+      "main": [
+        [
+          {
+            "node": "Registrar no banco",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "saveManualExecutions": true
+  },
+  "pinData": {}
+}

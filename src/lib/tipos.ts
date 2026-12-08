@@ -1,5 +1,5 @@
 export type Plano = 'bela' | 'completa'
-export type StatusStudio = 'configurando' | 'teste' | 'ativo' | 'pausado' | 'cancelado'
+export type StatusStudio = 'configurando' | 'teste' | 'vencido' | 'ativo' | 'pausado' | 'cancelado'
 export type Categoria = 'unhas' | 'cilios' | 'sobrancelha' | 'outro'
 export type StatusAgendamento =
   | 'pendente_sinal' | 'agendado' | 'confirmado' | 'concluido' | 'faltou' | 'cancelado'

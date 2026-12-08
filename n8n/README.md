@@ -5,6 +5,7 @@
 | `bela-entrada.json` | atende as clientes no WhatsApp de cada studio | webhook `/webhook/bela` (instâncias dos studios) |
 | `bela-rotinas.json` | confirmação de véspera, reforço, sinal vencido, resumo das 7h, retorno de manutenção, lista de espera, fechar o dia | a cada 10 min + webhook `/webhook/bela-vaga-liberada` (do banco) |
 | `bela-central.json` | a profissional conversa com a Bela na conversa **Você** do próprio WhatsApp (agenda, marcar, cancelar, bloquear, pausar) | webhook `/webhook/bela-central` (encaminhado pelo `bela-entrada`) |
+| `bela-zuptos.json` | a Zuptos avisa venda/assinatura: ativa, pausa ou cancela a profissional pelo e-mail da compra | webhook `/webhook/bela-zuptos?t=<webhook_secret>` (cadastrado na Zuptos) |
 | `bela-teste.json` | o "Testar a Bela" do painel (nada é gravado) | webhook `/webhook/bela-teste` (edge function `bela-testar`) |
 
 **Não existe número central.** Uma Evolution só, uma instância por studio (criada quando a profissional conecta o
@@ -230,3 +231,23 @@ Depois, no n8n, apague o workflow antigo (ou os nós) e cole o novo. As credenci
 ### Requisitos
 
 n8n 1.80 ou mais novo (nós AI Agent 1.7, HTTP Request Tool e Code Tool) e Evolution API v2.
+
+## `bela-zuptos.json`: assinaturas pagas
+
+1. Banco: aplique `supabase/migrations/20261208000001_assinaturas.sql` (cria `assinaturas`, `assinatura_eventos`,
+   o status `vencido` e o pg_cron que vence os testes a cada 15 min).
+2. Importe `bela-zuptos.json`; no nó *Ler evento* preencha `WEBHOOK_SECRET` (o mesmo dos outros fluxos) e, se quiser,
+   `PRODUTO` (id ou nome do produto da Bela na Zuptos). Ative.
+3. Na Zuptos, cadastre o webhook com todos os eventos de venda e assinatura do produto:
+   `https://n8n.nexladesenvolvimento.com.br/webhook/bela-zuptos?t=<webhook_secret>`
+4. Mande um evento de teste e confira em `assinatura_eventos` (coluna `acao`). Se vier `ignorado_desconhecido` ou
+   `sem_email`, o corpo original está em `bruto`: ajuste os nomes em `codigo/zuptos_ler.js` e rode `python gerar_zuptos.py`.
+
+| Evento da Zuptos | Assinatura | Studio da dona do e-mail |
+| --- | --- | --- |
+| aprovada (compra ou renovação) | `ativa` | `teste`/`vencido`/`pausado`/`cancelado` → `ativo`; `configurando` → `ativo` ao clicar em Ativar |
+| recusada / atrasada | `atrasada` | `ativo` → `pausado` |
+| cancelada, reembolsada, chargeback | encerrada | → `cancelado` |
+
+Quem cria conta sem pagar ganha o teste (`trial_dias`); no fim dele o studio vira `vencido` e a Bela para.
+A compradora precisa usar no painel o mesmo e-mail da compra.

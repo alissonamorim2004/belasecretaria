@@ -92,13 +92,16 @@ export default function Inicio() {
       </header>
 
       {(studio.status === 'configurando' || (studio.status === 'teste' && studio.trial_ate) ||
-        ['pausado', 'cancelado'].includes(studio.status) || (ativa && studio.evolution_status !== 'conectado')) && (
+        ['vencido', 'pausado', 'cancelado'].includes(studio.status) || (ativa && studio.evolution_status !== 'conectado')) && (
         <div className="surgir space-y-2" style={atraso(1)}>
           {studio.status === 'configurando' && (
             <Aviso>Eu ainda não fui ativada. <Link to="/configuracoes/testar" className="font-semibold text-rose-500 underline">Ativar agora</Link></Aviso>
           )}
           {studio.status === 'teste' && studio.trial_ate && (
-            <Aviso>Período de teste até <b>{dataCurta(studio.trial_ate)}</b>.</Aviso>
+            <Aviso>Período de teste até <b>{dataCurta(studio.trial_ate)}</b>. <a href="/vendas" className="font-semibold text-rose-500 underline">Assinar</a></Aviso>
+          )}
+          {studio.status === 'vencido' && (
+            <Aviso tipo="erro">Seu período de teste acabou e eu parei de responder suas clientes. <a href="/vendas" className="font-semibold underline">Assinar a Bela</a> (use o mesmo e-mail deste login).</Aviso>
           )}
           {['pausado', 'cancelado'].includes(studio.status) && (
             <Aviso tipo="erro">Sua assinatura está {studio.status}. Fale com a equipe da Bela.</Aviso>

@@ -36,7 +36,7 @@ export default function Configuracoes() {
 
 function Lista() {
   const { studio, sair } = useStudioPronto()
-  const status = { configurando: 'Configurando', teste: 'Em teste', ativo: 'Ativo', pausado: 'Pausado', cancelado: 'Cancelado' }[studio.status]
+  const status = { configurando: 'Configurando', teste: 'Em teste', vencido: 'Teste encerrado', ativo: 'Ativo', pausado: 'Pausado', cancelado: 'Cancelado' }[studio.status]
   return (
     <div>
       <Titulo>Ajustes</Titulo>
