@@ -4,7 +4,7 @@ A secretária dos studios de beleza, no WhatsApp da profissional. Produto Nexla.
 
 - **Front:** React + Vite + TypeScript + Tailwind v4 + PWA (`src/`)
 - **Banco:** Supabase próprio da Bela (`supabase/migrations/`)
-- **Página de vendas:** estática em [`site/`](site/README.md) (checkout na Zuptos)
+- **Página de vendas:** estática em [`public/vendas/`](public/vendas/index.html), no ar em `/vendas` (veja abaixo)
 - **n8n:** `bela-entrada` (clientes), `bela-rotinas` (confirmações, retorno, lista de espera, resumo), `bela-central`
   (a profissional fala com a Bela) e `bela-teste` ("Testar a Bela" do painel). Veja [`n8n/README.md`](n8n/README.md)
 - **Edge functions:** `bela-whatsapp` (conectar o WhatsApp pelo painel) e `bela-testar` (chat de teste)
@@ -17,6 +17,20 @@ npm install
 npm run dev            # http://localhost:5180
 npm run build          # tsc + build de produção em dist/
 ```
+
+## Página de vendas
+
+`public/vendas/index.html` é uma página estática (sem React), publicada junto com o painel em
+**https://belasecretaria.vercel.app/vendas**. O PWA não toma esse endereço (`navigateFallbackDenylist` e `globIgnores`
+no `vite.config.ts`). As imagens ficam em `public/vendas/img/` e são chamadas com caminho absoluto (`/vendas/img/...`).
+
+No fim do arquivo, bloco `CONFIG`:
+
+- `CHECKOUT_URL`: link do checkout da Bela na **Zuptos**. Vazio = os botões avisam que o checkout será ligado em breve.
+  Preenchido = os botões levam para o checkout, repassando os `utm_*` da URL.
+- `PIXEL_ID`: Pixel da Meta (`PageView` ao abrir, `InitiateCheckout` no clique). Vazio = sem Pixel.
+
+Ver no computador: `npm run dev` e abrir http://localhost:5180/vendas/
 
 ## Banco
 
