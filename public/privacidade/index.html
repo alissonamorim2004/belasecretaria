@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Política de Privacidade · Bela</title>
+<meta name="description" content="Como a Bela, agente de IA para profissionais de beleza, trata os seus dados e os das suas clientes.">
+<link rel="canonical" href="https://belasecretaria.vercel.app/privacidade">
+<link rel="icon" type="image/svg+xml" href="/icon.svg">
+<style>
+  :root{--ink:#24161f;--ink2:#55444e;--vinho:#5e0b22;--linha:#ecdfe2;--papel:#fcf8f5}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--papel);color:var(--ink);font:17px/1.65 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif}
+  main{max-width:760px;margin:0 auto;padding:40px 22px 80px}
+  .marca{display:inline-flex;align-items:center;gap:10px;color:var(--vinho);font:600 20px Georgia,serif;text-decoration:none}
+  .marca i{width:34px;height:34px;border-radius:11px;background:var(--vinho);color:#fbeee8;display:grid;place-items:center;font-style:normal}
+  h1{font:500 clamp(30px,6vw,40px)/1.15 Georgia,serif;margin:28px 0 6px;letter-spacing:-.01em}
+  h2{font:600 21px/1.3 Georgia,serif;margin:36px 0 8px;color:var(--vinho)}
+  p,li{color:var(--ink2)}
+  ul{padding-left:22px}li{margin:6px 0}
+  .data{font-size:14px;color:#8c7a84}
+  a{color:var(--vinho)}
+  footer{margin-top:48px;padding-top:20px;border-top:1px solid var(--linha);font-size:14px;color:#8c7a84}
+</style>
+</head>
+<body>
+<main>
+  <a class="marca" href="/vendas"><i>B</i>Bela</a>
+  <h1>Política de Privacidade</h1>
+  <p class="data">Última atualização: 8 de dezembro de 2026</p>
+
+  <p>A Bela é um agente de inteligência artificial para profissionais de beleza, operado pela Nexla. Ela atende as clientes da profissional pelo WhatsApp dela, marca horários e lembra as clientes das manutenções. Esta política explica quais dados a Bela usa, para quê e com quem eles são compartilhados, de acordo com a Lei Geral de Proteção de Dados (Lei 13.709/2018).</p>
+
+  <h2>Quem é quem</h2>
+  <ul>
+    <li><b>Profissional:</b> quem assina a Bela e usa o painel. Em relação aos dados das clientes dela, a profissional é a controladora: é o studio dela que atende.</li>
+    <li><b>Clientes da profissional:</b> as pessoas que conversam com o WhatsApp do studio.</li>
+    <li><b>Nexla:</b> opera a Bela e trata os dados em nome da profissional (operadora) e, no caso da conta e da assinatura da profissional, como controladora.</li>
+  </ul>
+
+  <h2>Dados da profissional</h2>
+  <ul>
+    <li><b>Conta:</b> e-mail e senha, ou, no login com Google, nome, e-mail e foto do perfil Google.</li>
+    <li><b>Studio:</b> nome do studio e da profissional, endereço, serviços, preços, durações, horários de atendimento, fotos de trabalhos, chave Pix e o jeito de falar com as clientes.</li>
+    <li><b>WhatsApp:</b> o número conectado à Bela.</li>
+    <li><b>Assinatura:</b> quando a compra é feita na Zuptos, recebemos nome, e-mail, telefone, produto, valor e situação do pagamento. Não recebemos dados de cartão. CPF, endereço e dados de rastreamento que vierem no aviso da Zuptos são descartados.</li>
+  </ul>
+
+  <h2>Dados das clientes da profissional</h2>
+  <ul>
+    <li>Nome e telefone de WhatsApp.</li>
+    <li>As mensagens trocadas com a Bela, incluindo a transcrição de áudios.</li>
+    <li>Imagens enviadas como comprovante de Pix, para conferir o pagamento do sinal.</li>
+    <li>Agendamentos, histórico de atendimentos, lista de espera e as mensagens que a Bela mandou (confirmações, lembretes de manutenção, ofertas de horário).</li>
+  </ul>
+
+  <h2>Para que usamos</h2>
+  <ul>
+    <li>Responder as clientes, marcar, remarcar e cancelar horários, conferir sinais e lembrar das manutenções.</li>
+    <li>Mostrar a agenda e os avisos para a profissional, no painel e no WhatsApp dela.</li>
+    <li>Ativar, pausar ou cancelar a assinatura conforme os avisos de pagamento.</li>
+    <li>Corrigir erros e manter o serviço seguro.</li>
+  </ul>
+  <p>Não vendemos dados, não usamos os dados para publicidade e não mandamos mensagens em massa. A Bela só responde quem fala com o studio e lembra cada cliente individualmente.</p>
+
+  <h2>Login com Google</h2>
+  <p>No login com Google, a Bela recebe apenas nome, e-mail e foto do perfil, e usa esses dados só para criar e identificar a conta da profissional. Não acessamos Gmail, contatos, agenda nem outros dados da conta Google. O uso das informações recebidas das APIs do Google segue a <a href="https://developers.google.com/terms/api-services-user-data-policy" target="_blank" rel="noopener">Política de Dados do Usuário dos Serviços de API do Google</a>, incluindo os requisitos de Uso Limitado.</p>
+
+  <h2>Com quem os dados são compartilhados</h2>
+  <p>Só com os serviços necessários para a Bela funcionar:</p>
+  <ul>
+    <li><b>Supabase:</b> banco de dados, login e armazenamento de fotos e comprovantes (servidores nos Estados Unidos).</li>
+    <li><b>OpenAI:</b> gera as respostas da Bela, transcreve áudios e lê comprovantes de Pix. Recebe o texto das conversas e as imagens enviadas.</li>
+    <li><b>Servidores da Nexla:</b> automações (n8n), conexão com o WhatsApp e memória temporária das conversas.</li>
+    <li><b>Vercel:</b> hospedagem do painel e do site.</li>
+    <li><b>Zuptos:</b> processa o pagamento da assinatura.</li>
+    <li><b>Google:</b> apenas no login com Google.</li>
+  </ul>
+  <p>Alguns desses serviços ficam fora do Brasil. A transferência é feita para executar o serviço contratado (art. 33 da LGPD).</p>
+
+  <h2>Por quanto tempo</h2>
+  <p>Os dados ficam guardados enquanto a conta da profissional existir. Quando a profissional cancelar e pedir a exclusão, apagamos a conta, os dados do studio e os dados das clientes daquele studio, exceto o que a lei obrigar a manter.</p>
+
+  <h2>Seus direitos</h2>
+  <p>Você pode pedir para confirmar se tratamos seus dados, ter acesso a eles, corrigir, apagar ou levar para outro serviço, e saber com quem foram compartilhados. A profissional pode corrigir boa parte dos dados direto no painel. Clientes de um studio podem falar com a profissional ou com a gente pelo e-mail abaixo.</p>
+
+  <h2>Segurança</h2>
+  <p>O acesso é protegido por login, cada profissional só vê os dados do próprio studio, comprovantes ficam em armazenamento privado e as integrações usam chaves secretas. Nenhum sistema é 100% seguro: se acontecer um incidente relevante, avisaremos quem for afetado.</p>
+
+  <h2>Contato</h2>
+  <p>Dúvidas e pedidos sobre privacidade: <a href="mailto:adm.nexla@gmail.com">adm.nexla@gmail.com</a>.</p>
+  <p>Podemos atualizar esta política. Mudanças importantes serão avisadas no painel.</p>
+
+  <footer><a href="/vendas">Bela</a> · <a href="/termos">Termos de Serviço</a> · by Nexla</footer>
+</main>
+</body>
+</html>

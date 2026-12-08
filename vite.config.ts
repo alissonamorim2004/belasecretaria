@@ -27,10 +27,10 @@ export default defineConfig({
       },
       workbox: {
         navigateFallback: '/index.html',
-        // a página de vendas (public/vendas) é estática: o app instalado não pode tomar esse endereço nem guardar as imagens dela
-        navigateFallbackDenylist: [/^\/vendas/],
+        // páginas estáticas (public/vendas, privacidade, termos): o app instalado não pode tomar esses endereços
+        navigateFallbackDenylist: [/^\/vendas/, /^\/privacidade/, /^\/termos/],
         globPatterns: ['**/*.{js,css,html,svg,png,webp,woff2}'],
-        globIgnores: ['vendas/**'],
+        globIgnores: ['vendas/**', 'privacidade/**', 'termos/**'],
       },
     }),
   ],
