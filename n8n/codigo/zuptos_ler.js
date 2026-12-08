@@ -60,7 +60,7 @@ function classificar(txt) {
   if (/cancel/.test(t)) return 'cancelada';
   if (/refus|recus|declin|fail|falh|negad|overdue|atras|unpaid|inadimpl|expired|expirad/.test(t)) return 'recusada';
   if (/pend|aguard|waiting|gerad|generated|boleto_impresso|printed|abandon/.test(t)) return 'pendente';
-  if (/approv|aprovad|paid|^pago$|pagamento_confirmado|complete|conclu|confirm|renew|renov|^active$|^ativa$/.test(t)) return 'aprovada';
+  if (/approv|aprovad|paid|pago|pagamento_confirmado|complete|conclu|confirm|renew|renov|^active$|^ativa$/.test(t)) return 'aprovada';
   return null;
 }
 const EVENTO = /^(event|evento|type|tipo|trigger|webhook_event|event_type|event_name|action)$/;
