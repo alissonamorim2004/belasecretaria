@@ -35,7 +35,8 @@ f.rpc("Registrar envio", "bela_envio_registrar",
       "{ p_item: $('Espaçar').item.json.item, p_ok: !!$('Enviar').item.json.key?.id, "
       "p_erro: $('Enviar').item.json.key?.id ? null : String($('Enviar').item.json.error?.message "
       "?? $('Enviar').item.json.message ?? 'falha no envio').slice(0, 300), "
-      "p_texto: $('Espaçar').item.json.texto }", 1920, 500, continua=True)
+      "p_texto: $('Espaçar').item.json.texto, p_msg_id: $('Enviar').item.json.key?.id ?? null }",
+      1920, 500, continua=True)
 f.liga("Escrever mensagens", "Uma por vez")
 f.liga("Uma por vez", "Espaçar", saida=1)
 f.cadeia("Espaçar", "Enviar", "Lembrar que a Bela mandou", "Registrar envio")
@@ -45,7 +46,8 @@ f.nota("## Bela · rotinas\nRoda a cada 10 min para todos os studios. Horários 
        "- 7h–9h resumo do dia para a profissional (pelo WhatsApp do studio, na conversa \"Você\" dela)\n"
        "- 8h–20h mensagens para clientes, até 30 por studio por dia\n"
        "- 9h–11h reforço · 10h–19h retorno de manutenção · 18h–20h confirmação de véspera\n"
-       "- sinal vencido libera o horário · 21h fecha o dia\n\n"
+       "- sinal vencido libera o horário · 21h fecha o dia\n"
+       "- confirmação e reforço saem como enquete (Confirmar / Cancelar); o voto volta pelo bela-entrada\n\n"
        "**Antes de ativar:** edite o CONFIG no nó *Config* e escolha as credenciais.", -40, -40, 520, 300, 6)
 f.nota("### Sem disparo\nUma mensagem por vez, intercalando os números. Cada número manda no máximo "
        "1 mensagem a cada 40–90 s. As mensagens variam de texto.", 940, 140, 760, 140, 3)

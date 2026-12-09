@@ -150,6 +150,24 @@ rpc("Atualizar status do WhatsApp", "bela_evolution_status",
 liga("Normalizar", "Mudou a conexão?")
 liga("Mudou a conexão?", "Atualizar status do WhatsApp")
 
+# ------------------------------------------------------------------ voto na enquete de confirmação
+# Não passa pelo agente nem pela pausa da conversa: a cliente tocou num botão que a Bela mandou.
+portao("É voto na enquete?", "$json.evento === 'voto'", 440, 1000)
+rpc("Registrar voto", "bela_enquete_voto",
+    "{ p_instance: $json.instance, p_token: $json.apikey, p_telefone: $json.telefone, "
+    "p_enquete: $json.enquete, p_opcao: $json.opcao }", 660, 1000, continua=True)
+codigo("Responder voto", "voto_responder.js", 880, 1000)
+no("Enviar resposta do voto", "n8n-nodes-base.httpRequest", 4.2, {
+    "method": "POST", "url": "={{ $json.url }}",
+    "authentication": "genericCredentialType", "genericAuthType": "httpHeaderAuth",
+    "sendBody": True, "specifyBody": "json", "jsonBody": "={{ JSON.stringify($json.body) }}",
+    "options": {"batching": {"batch": {"batchSize": 1, "batchInterval": 1200}}}},
+   1100, 1000, credentials=CRED_EVOLUTION, onError="continueRegularOutput")
+redis_set("Lembrar resposta do voto", "bela:sent:{{ $json.key?.id ?? 'x' }}", "1", 600, 1320, 1000)
+liga("Normalizar", "É voto na enquete?")
+cadeia("É voto na enquete?", "Registrar voto", "Responder voto", "Enviar resposta do voto",
+       "Lembrar resposta do voto")
+
 # ------------------------------------------------------------------ mensagem da cliente
 portao("É mensagem da cliente?", "$json.evento === 'mensagem' && $json.fromMe !== true", 440, 400)
 rpc("Buscar config", "bela_config", "{ p_instance: " + N + ".instance }", 660, 400, continua=True, sempre=True)
@@ -404,6 +422,8 @@ nota("### Profissional respondeu pelo celular\nA Bela fica 12 h sem responder aq
 nota("### Conversa \"Você\" = falar com a Bela\nNão existe número central. O que a profissional escreve para ela "
      "mesma vai para o *bela-central*. Avisos e respostas da Bela levam uma marca invisível e a chave "
      "`bela:sent:<id>`, para não voltarem.", 1540, -400, 700, 160, 3)
+nota("### Enquete de confirmação\nA cliente toca em Confirmar ou Cancelar e o banco (`bela_enquete_voto`) "
+     "muda o horário na hora. A Bela responde a cliente e, se cancelou, avisa a profissional.", 420, 1160, 1100, 120, 3)
 nota("### Junta mensagens seguidas\nEspera 8 s: se chegar outra mensagem, só a última execução segue, "
      "levando todas juntas.", 2600, 680, 1700, 120, 3)
 nota("### Comprovante de Pix\nSó lê a foto se o plano tem sinal e a cliente tem sinal pendente. "

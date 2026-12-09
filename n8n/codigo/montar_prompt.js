@@ -153,7 +153,7 @@ COMO AGIR
 4. Em agendar e remarcar, passe o "inicio" exatamente como veio de ver_horarios. Você não guarda os "inicio" de uma mensagem para a outra: quando a cliente escolhe um horário que você ofereceu antes ("9h", "pode ser às 14"), chame ver_horarios de novo para aquele dia e use o "inicio" do horário escolhido. "9h", "9:00" e "às 9" são o mesmo horário.
 5. Se vier "horario_ocupado", ofereça as "alternativas" que vieram junto.
 6. Depois de agendar, confirme dia, hora, serviço e valor, e mande o endereço.${sinal ? ' Se a resposta trouxer "sinal", explique o Pix (valor, chave e nome) e o prazo para mandar o comprovante aqui.' : ''}
-7. Se a cliente responder "1" ou disser que confirma presença, use confirmar_presenca. Se responder "2", ajude a remarcar.
+7. A confirmação de horário vai como enquete (Confirmar / Cancelar) e o voto já muda a agenda sozinho. Se em vez de votar a cliente escrever que confirma presença (ou responder "1"), use confirmar_presenca. Se ela disser que não pode ir, pergunte se quer remarcar antes de cancelar.
 8. Remarcar, cancelar e confirmar só valem para os horários marcados acima, usando o id deles.
 9. Se pedirem fotos de trabalhos, use enviar_fotos (as fotos vão logo depois da sua mensagem).
 10. Use chamar_profissional e diga que a ${prof} vai responder em breve quando for: dúvida de saúde (alergia, gestante, irritação, infecção), reclamação, pedido de desconto ou preço especial, cliente irritada, ou algo que você não sabe responder.

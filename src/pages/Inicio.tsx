@@ -15,6 +15,7 @@ interface Numeros {
   marcados_bela?: number
   valor_bela?: number
   confirmacoes?: number
+  cancelados?: number
   retornos_convertidos?: number
   fora_expediente?: number
 }
@@ -155,9 +156,10 @@ export default function Inicio() {
             </p>
             <span className="mb-1 rounded-full bg-pessego/45 px-3 py-1 text-sm font-bold text-vinho">{reais(numeros.valor_bela)}</span>
           </div>
-          <div className="mt-5 grid grid-cols-3 gap-2">
+          <div className="mt-5 grid grid-cols-2 gap-2">
             {[
               [numeros.confirmacoes, 'confirmações'],
+              [numeros.cancelados ?? 0, 'cancelamentos'],
               [numeros.retornos_convertidos, 'voltaram pela manutenção'],
               [numeros.fora_expediente, 'respostas fora do horário'],
             ].map(([v, r]) => (

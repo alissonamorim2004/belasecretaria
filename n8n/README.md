@@ -171,6 +171,22 @@ texto varia. Cada envio grava `bela:sent:<id>` no Redis (a Bela não se pausa ac
 fica em `envios` com o texto, que entra no contexto da cliente quando ela responder. Envio com erro volta para a
 fila (até 2 tentativas por dia).
 
+### Confirmação por enquete
+
+Confirmação de véspera e reforço saem como **enquete do WhatsApp** (`/message/sendPoll`) com duas opções:
+**✅ Confirmar** e **❌ Cancelar**. O id da enquete fica em `envios.msg_id`.
+
+Quando a cliente toca numa opção, a Evolution manda o voto no `messages.upsert` (`pollUpdateMessage`). O
+*Normalizar* do `bela-entrada` separa o voto (`evento: 'voto'`) e o ramo **É voto na enquete?** chama
+`bela_enquete_voto`, que muda o horário na hora (confirmado, ou cancelado com a vaga liberada para a lista de
+espera), sem passar pelo agente nem pela pausa da conversa. Depois *Responder voto* manda uma resposta curta para
+a cliente e, se ela cancelou, avisa a profissional na conversa "Você". Com a Bela pausada no painel, a agenda muda,
+mas a cliente não recebe resposta.
+
+Precisa de uma Evolution v2 que abra o voto (o nome da opção vem em `pollUpdateMessage.vote.selectedOptions`).
+Se a sua não abrir, o voto chega sem nome e é ignorado: o horário fica como estava. Teste com o seu número antes.
+Se a cliente escrever em vez de votar ("confirmo", "1"), o agente confirma com `confirmar_presenca`.
+
 ## `bela-central.json`: a profissional fala com a Bela
 
 A profissional manda mensagem (texto ou áudio) para ela mesma, na conversa **Você** do WhatsApp conectado no

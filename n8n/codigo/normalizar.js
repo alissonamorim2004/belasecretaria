@@ -59,6 +59,33 @@ const m = m0.ephemeralMessage?.message ?? m0.viewOnceMessage?.message ?? m0.view
 const mt = String(d.messageType ?? '');
 let tipo = 'outro';
 let texto = '';
+
+// Voto na enquete de confirmação (Confirmar / Cancelar). A Evolution abre o voto e manda o nome da
+// opção em pollUpdateMessage.vote.selectedOptions (ou em pollUpdates[].name). Vai direto para o banco
+// (bela_enquete_voto), sem passar pelo agente. Voto que não veio aberto (só hash) é ignorado lá.
+if (m.pollUpdateMessage || mt === 'pollUpdateMessage') {
+  if (d.key.fromMe) return [];
+  const pu = m.pollUpdateMessage ?? {};
+  const nomeOpcao = (o) => (typeof o === 'string' ? o : o?.name ?? o?.optionName ?? '');
+  let escolhidas = (pu.vote?.selectedOptions ?? []).map(nomeOpcao);
+  if (!escolhidas.some(Boolean)) {
+    escolhidas = (d.pollUpdates ?? pu.pollUpdates ?? [])
+      .filter((o) => !Array.isArray(o?.voters) || o.voters.length > 0).map(nomeOpcao);
+  }
+  return [{ json: {
+    evento: 'voto',
+    apikey: String(b.apikey ?? ''),
+    supabase: CONFIG.SUPABASE_URL.replace(/\/+$/, ''),
+    evolution: CONFIG.EVOLUTION_URL.replace(/\/+$/, ''),
+    instance,
+    telefone,
+    numero: telefone || jid,
+    msgId: String(d.key.id),
+    enquete: String(pu.pollCreationMessageKey?.id ?? ''),
+    opcao: escolhidas.filter(Boolean).join(' | ').slice(0, 200),
+  } }];
+}
+
 if (m.reactionMessage || m.protocolMessage || m.pollUpdateMessage || mt === 'reactionMessage' || mt === 'protocolMessage') return [];
 if (m.conversation != null || m.extendedTextMessage) {
   tipo = 'texto';

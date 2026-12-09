@@ -1,4 +1,6 @@
 // Escreve as mensagens da rotina e define a ordem e o intervalo de cada envio.
+// Confirmação e reforço saem como enquete (Confirmar / Cancelar): o voto volta pela entrada
+// (bela_enquete_voto) e muda o horário na agenda na hora.
 // Nada de disparo: uma mensagem por vez, intercalando os números, e cada número manda
 // no máximo uma mensagem a cada 40–90 s.
 const cfg = $('Config').first().json;
@@ -71,6 +73,29 @@ function paraCliente(i) {
   }
 }
 
+// Enquete de confirmação. A pergunta é texto puro (enquete não tem negrito) e cabe em 255 caracteres.
+const OPCOES = ['✅ Confirmar', '❌ Cancelar'];
+function enquete(i) {
+  const e = i.estilo ?? {};
+  const tz = e.timezone || 'America/Porto_Velho';
+  const emo = (s) => (e.usa_emoji === false ? '' : s);
+  const nome = i.nome ? `, ${i.nome}` : '';
+  const studio = e.nome_studio || 'studio';
+  const apres = e.apresentacao === 'tom_dela' ? '' : ` Aqui é a Bela, do ${studio}.`;
+  const ag = i.dados?.agendamento ?? {};
+  const servs = (ag.servicos ?? []).map((s) => s.nome).join(' + ');
+  const quando = quandoLongo(ag.inicio, tz);
+  const monta = (comServicos) => {
+    const oque = comServicos && servs ? ` (${servs})` : '';
+    return i.tipo === 'confirmacao'
+      ? `${sorteia([`Oi${nome}!`, `Olá${nome}!`])}${apres} Vim confirmar seu horário de ${quando}${oque}${emo(' 💅')}\n\nVocê confirma?`
+      : `${sorteia([`Oi${nome}!`, `Olá${nome}!`])} Lembrando que seu horário é ${quando}${oque}.\n\nVocê confirma?`;
+  };
+  let nomeEnquete = monta(true);
+  if (nomeEnquete.length > 255) nomeEnquete = monta(false);
+  return nomeEnquete.slice(0, 255);
+}
+
 function paraProfissional(i) {
   const d = i.dados ?? {};
   const tz = i.estilo?.timezone || 'America/Porto_Velho';
@@ -105,6 +130,18 @@ for (const i of itens) {
   if (i.canal !== 'cliente') texto += '\u2063';
   const instancia = i.instance;
   if (!instancia) continue;
+  if (i.canal === 'cliente' && (i.tipo === 'confirmacao' || i.tipo === 'reforco')) {
+    const pergunta = enquete(i);
+    prontos.push({
+      item: i,
+      instancia,
+      texto: `${pergunta}\n[enquete: ${OPCOES.join(' / ')}]`,
+      url: `${cfg.evolution}/message/sendPoll/${instancia}`,
+      body: { number: String(i.numero), name: pergunta, selectableCount: 1, values: OPCOES,
+        delay: Math.min(5000, 1200 + pergunta.length * 20) },
+    });
+    continue;
+  }
   prontos.push({
     item: i,
     instancia,

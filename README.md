@@ -34,7 +34,7 @@ Ver no computador: `npm run dev` e abrir http://localhost:5180/vendas/
 
 Projeto Supabase exclusivo da Bela: `paoaebcxucoqbfhrytip`.
 
-**Status:** aplicadas até `20261205000003_memoria_postgres`. **Falta aplicar `20261208000001_assinaturas.sql`** (SQL Editor → *Run*). As anteriores estão registradas em `supabase_migrations.schema_migrations`). `config_sistema` tem `supabase_url`, `trial_dias`, `n8n_url` e `webhook_secret`.
+**Status:** aplicadas até `20261205000003_memoria_postgres`. `20261208000001_assinaturas.sql` aplicada pelo SQL Editor. **Falta aplicar `20261209000001_enquete_cancelados.sql`** (cancelamentos do mês e confirmação por enquete; SQL Editor → *Run*). As anteriores estão registradas em `supabase_migrations.schema_migrations`). `config_sistema` tem `supabase_url`, `trial_dias`, `n8n_url` e `webhook_secret`.
 
 Para instalar num projeto novo e vazio: cole [`supabase/bela_instalar.sql`](supabase/bela_instalar.sql) no
 SQL Editor e clique em *Run*. Novas mudanças de banco: um arquivo novo em `supabase/migrations/`, aplicado com
